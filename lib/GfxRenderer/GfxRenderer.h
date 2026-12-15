@@ -155,6 +155,9 @@ class GfxRenderer {
   uint64_t textMetricsKey(int fontId, const char* text, EpdFontFamily::Style style) const;
   // Rebind a registered flash-font alias without allocating a map entry.
   bool replaceBuiltinFont(int fontId, EpdFontFamily font);
+  // Rebind an interface font ID to a built-in, SD-card (.cpfont), or TTF font.
+  bool rebindInterfaceFont(int fontId, EpdFontFamily font, SdCardFont* sdFont = nullptr,
+                           TtfEpdFont* ttfFont = nullptr);
   // Clears both the flash-font map and any SD-font registration for fontId.
   // Coupled to avoid dangling SdCardFont* in sdCardFonts_ when callers free
   // the underlying SdCardFont and forget the SD-side unregister.
@@ -206,6 +209,7 @@ class GfxRenderer {
   // Register/clear size-matched CJK UI fallbacks (see fallbackFontMap_).
   // setFallbackFont maps a primary UI font id to an SD font id of the same size.
   void setFallbackFont(int primaryFontId, int fallbackFontId) { fallbackFontMap_[primaryFontId] = fallbackFontId; }
+  bool hasFallbackFont(int primaryFontId) const { return fallbackFontMap_.count(primaryFontId) != 0; }
   void clearFallbackFonts() { fallbackFontMap_.clear(); }
   // Boot-lifetime UI resources survive reader-family changes.
   void setLanguageFallbackFont(int primaryFontId, int fallbackFontId) {

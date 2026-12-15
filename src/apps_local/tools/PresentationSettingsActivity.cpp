@@ -7,6 +7,8 @@
 #include <Logging.h>
 #include <Memory.h>
 
+#include "../../ReaderFontSizes.h"
+#include "../../SdCardFontSystem.h"
 #include "../../activities/util/IntervalSelectionActivity.h"
 #include "../../components/UITheme.h"
 #include "../../util/InterfaceThemeStyle.h"
@@ -34,6 +36,9 @@ constexpr StrId libraryFormatNames[] = {StrId::STR_FORMAT_EPUB, StrId::STR_FORMA
 constexpr uint8_t libraryFormatMasks[] = {1, 2, 4, 8};
 }  // namespace
 void PresentationSettingsActivity::onEnter() {
+  if (kind == Kind::FontOverview || contentFonts()) {
+    sdFontSystem.refreshIfDirty();
+  }
   UiListActivity::onEnter();
   app.on(
       ACTION_USER,
@@ -108,6 +113,44 @@ uint8_t& PresentationSettingsActivity::fontChoice(int row) {
   if (item >= menufont::kItemCount) return unkeyed = 0;
   return SETTINGS.menuFontItemOverrides[item];
 }
+uint8_t PresentationSettingsActivity::fontItemKey(int row) const {
+  if (!contentFonts() || row <= 0) return menufont::kNoItem;
+  return menufont::itemFor(shelf::folders()[fontFolder()].items[row - 1].title);
+}
+const char* PresentationSettingsActivity::fontSdChoice(int row) const {
+  if (!contentFonts()) {
+    return row ? SETTINGS.menuFontSectionSdFamilies[row] : SETTINGS.menuSdFontFamily;
+  }
+  if (row == 0) return SETTINGS.menuFontSectionSdFamilies[int(fontSection())];
+  const auto item = fontItemKey(row);
+  if (item >= menufont::kItemCount) return "";
+  const auto it = SETTINGS.menuFontItemSdFamilies.find(item);
+  return it != SETTINGS.menuFontItemSdFamilies.end() ? it->second.c_str() : "";
+}
+void PresentationSettingsActivity::setFontSdChoice(int row, const char* familyName) {
+  const char* value = familyName ? familyName : "";
+  if (!contentFonts()) {
+    char* dst = row ? SETTINGS.menuFontSectionSdFamilies[row] : SETTINGS.menuSdFontFamily;
+    const size_t cap = sizeof(SETTINGS.menuSdFontFamily);
+    std::strncpy(dst, value, cap - 1);
+    dst[cap - 1] = '\0';
+    return;
+  }
+  if (row == 0) {
+    char* dst = SETTINGS.menuFontSectionSdFamilies[int(fontSection())];
+    const size_t cap = sizeof(SETTINGS.menuFontSectionSdFamilies[0]);
+    std::strncpy(dst, value, cap - 1);
+    dst[cap - 1] = '\0';
+    return;
+  }
+  const auto item = fontItemKey(row);
+  if (item >= menufont::kItemCount) return;
+  if (value[0] == '\0') {
+    SETTINGS.menuFontItemSdFamilies.erase(item);
+  } else {
+    SETTINGS.menuFontItemSdFamilies[item] = value;
+  }
+}
 uint8_t& PresentationSettingsActivity::themeChoice(int row) {
   if (!row) return SETTINGS.interfaceThemeStyle;
   if (row == int(menufont::Section::Home)) return SETTINGS.homeLayout;
@@ -134,9 +177,14 @@ void PresentationSettingsActivity::fontRow(void* context, uint16_t row, fui::Lis
   item = {};
   item.label = self.fontTargetName(row);
   const bool general = !self.contentFonts() && row == 0;
-  const auto choice = self.fontChoice(row);
-  item.value = self.contentFonts() && row && choice == 0 ? tr(STR_MENU_FONT_INHERIT_MENU)
-                                                         : menufontui::choiceName(general ? choice + 1 : choice);
+  const char* sdFamily = self.fontSdChoice(row);
+  if (sdFamily[0] != '\0' && sdFontSystem.registry().findFamily(sdFamily) != nullptr) {
+    item.value = sdFamily;
+  } else {
+    const auto choice = self.fontChoice(row);
+    item.value = self.contentFonts() && row && choice == 0 ? tr(STR_MENU_FONT_INHERIT_MENU)
+                                                           : menufontui::choiceName(general ? choice + 1 : choice);
+  }
   item.actionValue = row;
 }
 void PresentationSettingsActivity::buildScreen(UiScreen& screen) {
@@ -397,25 +445,60 @@ void PresentationSettingsActivity::activateIndex(int n) {
         });
         return;
       }
+      if (contentFonts() && n > 0 && fontItemKey(n) >= menufont::kItemCount) return;
       const bool general = kind == Kind::FontOverview && n == 0;
-      const int count = general ? int(menufont::Style::Count) : int(menufont::Override::Count);
-      const auto current =
-          general ? uint8_t(menufont::normalized(fontChoice(n))) : uint8_t(menufont::normalizedOverride(fontChoice(n)));
-      const int selected = int(current);
-      const char* names[int(menufont::Override::Count)];
-      if (!general) names[0] = contentFonts() && n ? tr(STR_MENU_FONT_INHERIT_MENU) : tr(STR_MENU_FONT_INHERIT);
-      for (int j = general ? 0 : 1; j < count; ++j) names[j] = menufontui::choiceName(uint8_t(j + (general ? 1 : 0)));
-      optionPopup.show(fontTargetName(n), names, count, selected, [this, n](int selected) {
-        auto& choice = fontChoice(n);
-        const auto value = uint8_t(selected);
-        if (choice == value) return;
-        const auto previous = choice;
-        choice = value;
-        saveFailed = !SETTINGS.saveToFile();
-        if (saveFailed) choice = previous;
-        resetUi();
-        requestUpdate();
-      });
+      const int builtinCount = general ? int(menufont::Style::Count) : int(menufont::Override::Count);
+      std::vector<std::string> names;
+      std::vector<std::string> sdFamilies;
+      const auto& families = sdFontSystem.registry().getFamilies();
+      names.reserve(builtinCount + families.size());
+      sdFamilies.reserve(families.size());
+      if (!general) names.emplace_back(contentFonts() && n ? tr(STR_MENU_FONT_INHERIT_MENU) : tr(STR_MENU_FONT_INHERIT));
+      for (int j = general ? 0 : 1; j < builtinCount; ++j)
+        names.emplace_back(menufontui::choiceName(uint8_t(j + (general ? 1 : 0))));
+      for (const auto& family : families) {
+        if (readerFontUpgradesUbuntu(family)) continue;
+        sdFamilies.push_back(family.name);
+        names.push_back(family.name);
+      }
+
+      const char* currentSd = fontSdChoice(n);
+      int selected = int(general ? uint8_t(menufont::normalized(fontChoice(n)))
+                                 : uint8_t(menufont::normalizedOverride(fontChoice(n))));
+      if (currentSd[0] != '\0') {
+        for (size_t i = 0; i < sdFamilies.size(); ++i) {
+          if (sdFamilies[i] == currentSd) {
+            selected = builtinCount + static_cast<int>(i);
+            break;
+          }
+        }
+      }
+      optionPopup.show(fontTargetName(n), nullptr, names, selected,
+                       [this, n, general, builtinCount, sdFamilies](int chosen) {
+                         auto& choice = fontChoice(n);
+                         const uint8_t previousChoice = choice;
+                         const std::string previousSd = fontSdChoice(n);
+                         if (chosen < builtinCount) {
+                           const auto value = uint8_t(chosen);
+                           if (previousSd.empty() && choice == value) return;
+                           choice = value;
+                           setFontSdChoice(n, "");
+                         } else {
+                           const int sdIdx = chosen - builtinCount;
+                           if (sdIdx < 0 || sdIdx >= static_cast<int>(sdFamilies.size())) return;
+                           const std::string& chosenFamily = sdFamilies[sdIdx];
+                           if (previousSd == chosenFamily && (general || choice == 0)) return;
+                           if (!general) choice = 0;
+                           setFontSdChoice(n, chosenFamily.c_str());
+                         }
+                         saveFailed = !SETTINGS.saveToFile();
+                         if (saveFailed) {
+                           choice = previousChoice;
+                           setFontSdChoice(n, previousSd.c_str());
+                         }
+                         resetUi();
+                         requestUpdate();
+                       });
       requestUpdate();
       return;
     }

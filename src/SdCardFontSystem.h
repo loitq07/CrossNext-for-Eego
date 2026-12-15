@@ -1,5 +1,6 @@
 #pragma once
 
+#include <EpdFontFamily.h>
 #include <Epub/blocks/TextBlock.h>
 #include <HalStorage.h>  // HalFile (kept open for streamed TTFs)
 #include <SdCardFontManager.h>
@@ -19,12 +20,21 @@
 #include "components/LanguageUiFonts.h"
 
 class GfxRenderer;
+class SdCardFont;
 class TtfEpdFont;
 
 /// Facade that owns the SD card font registry, manager, and resolver logic.
 /// Hides implementation details behind a single begin() + ensureLoaded() API.
 class SdCardFontSystem {
  public:
+  struct UiFontBindings {
+    EpdFontFamily body{14, nullptr};
+    EpdFontFamily small{10, nullptr};
+    SdCardFont* sdBody = nullptr;
+    SdCardFont* sdSmall = nullptr;
+    TtfEpdFont* ttfBody = nullptr;
+    TtfEpdFont* ttfSmall = nullptr;
+  };
   // Constructor and destructor are out-of-line (defined in the .cpp where
   // TtfEpdFont is a complete type) so the std::unique_ptr<TtfEpdFont> member
   // can be constructed/destroyed with only a forward declaration visible here.
@@ -63,6 +73,19 @@ class SdCardFontSystem {
   /// Non-const access to the registry (for FontInstaller).
   SdCardFontRegistry& registry() { return registry_; }
 
+  /// Load (or reuse) an SD card font family for the interface (body + small cuts).
+  /// Caller must ensure no GfxRenderer entry still points to an old UI SD font
+  /// before switching families (see unloadUiFont()).
+  bool loadUiFont(const char* familyName, UiFontBindings& out);
+
+  /// Unload the active UI SD card font (caller must rebind renderer away first).
+  void unloadUiFont();
+
+  /// Consume pending UI font reload flag after registry changes.
+  bool consumeUiRegistryReloadPending() {
+    return uiRegistryReloadPending_.exchange(false, std::memory_order_acquire);
+  }
+
   /// Mark the registry as needing re-discovery.
   /// Thread-safe: can be called from the web server task.
   void markRegistryDirty() { registryDirty_.store(true, std::memory_order_release); }
@@ -70,11 +93,14 @@ class SdCardFontSystem {
   /// If the registry is dirty, re-scan the SD card now and clear the flag.
   /// Used by the web UI so uploaded/deleted fonts appear in the list
   /// without waiting for the reader activity to run ensureLoaded().
-  void refreshIfDirty() {
+  bool refreshIfDirty() {
     if (registryDirty_.exchange(false, std::memory_order_acquire)) {
       registry_.discover();
       registryReloadPending_.store(true, std::memory_order_release);
+      uiRegistryReloadPending_.store(true, std::memory_order_release);
+      return true;
     }
+    return false;
   }
 
  private:
@@ -91,6 +117,7 @@ class SdCardFontSystem {
   bool readerDefaultsReady_ = false;
   uint32_t readerDefaultsHash_ = 0;
   std::atomic<bool> registryReloadPending_{false};
+  std::atomic<bool> uiRegistryReloadPending_{false};
   // Load the active SD family at the built-in UI point sizes and register each
   // as a size-matched script fallback for the corresponding UI font, so book
   // titles/list rows in scripts the built-ins lack (CJK, Greek, Cyrillic, ...)
@@ -100,6 +127,7 @@ class SdCardFontSystem {
   void setupUiFallbacks(GfxRenderer& renderer);
 
 #if CROSSPOINT_VECTOR_FONTS
+  struct TtfSource;
   // --- Vector (.ttf/.otf) font path (FreeInkFont via TtfEpdFont) -------------
   // Load/refresh the selected TTF family at the current reader size, register
   // it with the renderer, and track it so ensureSdCardFontReady() rebuilds its
@@ -113,12 +141,14 @@ class SdCardFontSystem {
   // fonts lack renders in the chosen TTF. Mirrors setupUiFallbacks for .cpfont.
   void setupTtfUiFallbacks(GfxRenderer& renderer);
   // Open one style source file (resident if small, streamed if large) into
-  // ttfSources_[style]. Returns false on open/read failure.
-  bool openTtfSource(uint8_t style, const std::string& path);
+  // `sources[style]`. Returns false on open/read failure.
+  static bool openTtfSource(TtfSource (&sources)[4], uint8_t style, const std::string& path);
+  // Open every style source `family` ships into `sources` (regular required).
+  static bool openTtfFamilySources(const SdCardFontFamilyInfo& family, TtfSource (&sources)[4]);
   // Register every present source with `font` (shared bytes / file handles).
-  void addTtfSources(TtfEpdFont& font);
+  static void addTtfSources(TtfSource (&sources)[4], TtfEpdFont& font);
   // Close/free all style sources.
-  void freeTtfSources();
+  static void freeTtfSources(TtfSource (&sources)[4]);
   // ReadFn for streamed sources: serves the PSRAM prefix cache first, SD after.
   static unsigned long prefixRead(void* ctx, unsigned long offset, unsigned char* buffer, unsigned long count);
 #endif  // CROSSPOINT_VECTOR_FONTS
@@ -186,7 +216,20 @@ class SdCardFontSystem {
   std::vector<TtfVariant> ttfVariants_;
   bool loadTtfVariant(uint8_t pointSize, int fontId);
   void clearTtfVariants(GfxRenderer& renderer);
+
+  // Dedicated UI TTF font state (independent of reader font lifetime).
+  TtfSource uiTtfSources_[4];
+  std::unique_ptr<TtfEpdFont> uiTtfBody_;
+  std::unique_ptr<TtfEpdFont> uiTtfSmall_;
 #endif  // CROSSPOINT_VECTOR_FONTS
+
+  // Dedicated UI .cpfont state (independent of reader font lifetime).
+  std::string uiFamily_;
+  bool uiLoadedIsVector_ = false;
+  std::unique_ptr<SdCardFont> uiCpBody_;
+  std::unique_ptr<SdCardFont> uiCpSmall_;
+  EpdFontFamily uiCpBodyFamily_{14, nullptr};
+  EpdFontFamily uiCpSmallFamily_{10, nullptr};
 };
 
 // Global SD card font system instance (defined in main.cpp).

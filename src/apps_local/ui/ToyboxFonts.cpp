@@ -6,18 +6,107 @@
 #include <Logging.h>
 
 #include "../../CrossPointSettings.h"
+#include "../../SdCardFontSystem.h"
 #include "../../activities/Activity.h"
 #include "../../fontIds.h"
 #include "../../util/MenuFontStyle.h"
+#include "PixelText.h"
 #include "ToyboxFontFamilies.h"
 #include "ToyboxTokens.h"
-#include "PixelText.h"
+
+#include <string>
+
 namespace toybox {
 using namespace fontdetail;
 namespace {
 
 bool registered = false;
 menufont::Style registeredStyle = menufont::kDefault;
+std::string registeredSdFamily;
+bool uiBindingsValid = false;
+SdCardFontSystem::UiFontBindings uiBindings;
+
+constexpr int kSystemFallbackFontId = 0x70B0'0099;
+// A line redirected off the 10px pixel cut should land on a face of its own
+// size, not on the 12pt one: the neighbouring lines stay at the small size.
+constexpr int kSystemFallbackSmallFontId = 0x70B0'009A;
+
+constexpr int kUiBodyIds[] = {kUiFontId, kProseFontId, kCarouselTitleFontId, kDisplayFontId, UI_12_FONT_ID};
+constexpr int kUiSmallIds[] = {kButtonFontId, kLibraryFontId, kBookListFontId, kTileFontId, UI_10_FONT_ID, SMALL_FONT_ID};
+
+bool isUiBodyId(int id) {
+  for (int candidate : kUiBodyIds)
+    if (candidate == id) return true;
+  return false;
+}
+
+bool isUiSmallId(int id) {
+  for (int candidate : kUiSmallIds)
+    if (candidate == id) return true;
+  return false;
+}
+
+const EpdFontFamily* activeMenuFamily(int fontId) {
+  if (uiBindingsValid && !registeredSdFamily.empty()) {
+    if (isUiBodyId(fontId)) return &uiBindings.body;
+    if (isUiSmallId(fontId)) return &uiBindings.small;
+    return nullptr;
+  }
+  return menuFamily(registeredStyle, fontId);
+}
+
+void ensureSystemFallbacks(GfxRenderer& renderer) {
+  renderer.insertFont(kSystemFallbackFontId, ui12FontFamily);
+  renderer.insertFont(kSystemFallbackSmallFontId, ui10FontFamily);
+  static constexpr int kNormalFallbackIds[] = {kButtonFontId, kUiFontId,      kDisplayFontId,        kLibraryFontId,
+                                               kBookListFontId, kProseFontId, kCarouselTitleFontId, kReadingFontId,
+                                               kReadingSmallFontId, kSerifTileFontId, kSerifSmallFontId, kSerifTitleFontId};
+  for (int id : kNormalFallbackIds) {
+    if (!renderer.hasFallbackFont(id)) renderer.setFallbackFont(id, kSystemFallbackFontId);
+  }
+  if (!renderer.hasFallbackFont(kTileFontId)) renderer.setFallbackFont(kTileFontId, kSystemFallbackSmallFontId);
+  // Keep reader-family CJK fallbacks on UI_12/UI_10/SMALL when already installed.
+  if (!renderer.hasFallbackFont(UI_12_FONT_ID)) renderer.setFallbackFont(UI_12_FONT_ID, kSystemFallbackFontId);
+  if (!renderer.hasFallbackFont(UI_10_FONT_ID)) renderer.setFallbackFont(UI_10_FONT_ID, kSystemFallbackFontId);
+  if (!renderer.hasFallbackFont(SMALL_FONT_ID)) renderer.setFallbackFont(SMALL_FONT_ID, kSystemFallbackSmallFontId);
+}
+
+void resolveInterfaceSelection(menufont::Style& outStyle, std::string& outSdFamily) {
+  const auto section = activityManager.currentInterfaceFontSection();
+  const auto item = activityManager.currentInterfaceFontItem();
+  const auto& registry = sdFontSystem.registry();
+  outStyle = menufont::normalized(SETTINGS.menuFontStyle);
+  outSdFamily.clear();
+
+  if (item < menufont::kItemCount) {
+    const auto sdIt = SETTINGS.menuFontItemSdFamilies.find(item);
+    if (sdIt != SETTINGS.menuFontItemSdFamilies.end() && !sdIt->second.empty() &&
+        registry.findFamily(sdIt->second) != nullptr) {
+      outSdFamily = sdIt->second;
+      return;
+    }
+    if (SETTINGS.menuFontItemOverrides[item] != 0) {
+      outStyle = menufont::normalized(SETTINGS.menuFontItemOverrides[item] - 1);
+      return;
+    }
+  }
+
+  if (section != menufont::Section::General && int(section) < menufont::kSectionCount) {
+    const char* sectionSd = SETTINGS.menuFontSectionSdFamilies[int(section)];
+    if (sectionSd[0] != '\0' && registry.findFamily(sectionSd) != nullptr) {
+      outSdFamily = sectionSd;
+      return;
+    }
+    if (SETTINGS.menuFontOverrides[int(section)] != 0) {
+      outStyle = menufont::normalized(SETTINGS.menuFontOverrides[int(section)] - 1);
+      return;
+    }
+  }
+
+  if (SETTINGS.menuSdFontFamily[0] != '\0' && registry.findFamily(SETTINGS.menuSdFontFamily) != nullptr) {
+    outSdFamily = SETTINGS.menuSdFontFamily;
+  }
+}
 
 bool bindMenuFonts(GfxRenderer& renderer, menufont::Style style) {
   static constexpr int ids[] = {kLibraryFontId, kBookListFontId, kCarouselTitleFontId, kDisplayFontId,
@@ -25,17 +114,28 @@ bool bindMenuFonts(GfxRenderer& renderer, menufont::Style style) {
   bool ok = true;
   for (int id : ids) {
     if (const auto* family = menuFamily(style, id)) {
-      ok = renderer.replaceBuiltinFont(id, *family) && ok;
+      ok = renderer.rebindInterfaceFont(id, *family) && ok;
     }
   }
   if (const auto* ui = menuFamily(style, kUiFontId)) {
-    ok = renderer.replaceBuiltinFont(UI_12_FONT_ID, *ui) && ok;
+    ok = renderer.rebindInterfaceFont(UI_12_FONT_ID, *ui) && ok;
   }
   if (const auto* button = menuFamily(style, kButtonFontId)) {
-    ok = renderer.replaceBuiltinFont(UI_10_FONT_ID, *button) && ok;
+    ok = renderer.rebindInterfaceFont(UI_10_FONT_ID, *button) && ok;
   }
   if (const auto* tile = menuFamily(style, kTileFontId)) {
-    ok = renderer.replaceBuiltinFont(SMALL_FONT_ID, *tile) && ok;
+    ok = renderer.rebindInterfaceFont(SMALL_FONT_ID, *tile) && ok;
+  }
+  return ok;
+}
+
+bool bindSdMenuFonts(GfxRenderer& renderer, const SdCardFontSystem::UiFontBindings& bindings) {
+  bool ok = true;
+  for (int id : kUiBodyIds) {
+    ok = renderer.rebindInterfaceFont(id, bindings.body, bindings.sdBody, bindings.ttfBody) && ok;
+  }
+  for (int id : kUiSmallIds) {
+    ok = renderer.rebindInterfaceFont(id, bindings.small, bindings.sdSmall, bindings.ttfSmall) && ok;
   }
   return ok;
 }
@@ -43,10 +143,10 @@ bool bindMenuFonts(GfxRenderer& renderer, menufont::Style style) {
 }  // namespace
 
 FontMetrics metricsFor(const int fontId) {
-  if (const auto* family = menuFamily(registeredStyle, fontId)) {
+  if (const auto* family = activeMenuFamily(fontId)) {
     const auto* data = family->getData();
     FontMetrics metrics;
-    metrics.ascender = data->ascender;
+    if (data) metrics.ascender = data->ascender;
     if (const auto* glyph = family->getGlyph('H')) {
       metrics.capTop = glyph->top;
       metrics.capHeight = glyph->height;
@@ -136,11 +236,21 @@ void verifyCutMetrics() {
 }
 
 menufont::Style interfaceFontStyle() {
-  const auto section = activityManager.currentInterfaceFontSection();
-  const auto item = activityManager.currentInterfaceFontItem();
-  return menufont::resolve(SETTINGS.menuFontStyle,
-                           section == menufont::Section::General ? 0 : SETTINGS.menuFontOverrides[int(section)],
-                           item < menufont::kItemCount ? SETTINGS.menuFontItemOverrides[item] : 0);
+  menufont::Style style = menufont::kDefault;
+  std::string sdFamily;
+  resolveInterfaceSelection(style, sdFamily);
+  return style;
+}
+
+const char* interfaceFontFamilyName() { return registeredSdFamily.c_str(); }
+
+void releaseUiSdFont(GfxRenderer& renderer) {
+  if (registered && (!registeredSdFamily.empty() || uiBindingsValid)) {
+    bindMenuFonts(renderer, registeredStyle);
+  }
+  registeredSdFamily.clear();
+  uiBindingsValid = false;
+  sdFontSystem.unloadUiFont();
 }
 
 void syncInterfaceFonts(GfxRenderer& renderer) {
@@ -150,36 +260,46 @@ void syncInterfaceFonts(GfxRenderer& renderer) {
     ensureFonts(renderer);
     return;
   }
-  const auto style = interfaceFontStyle();
-  pixelui::uppercaseLabels = style == menufont::Style::Pixel;
-  if (registeredStyle != style && bindMenuFonts(renderer, style)) registeredStyle = style;
-}
+  ensureSystemFallbacks(renderer);
+  const bool forceReload = sdFontSystem.consumeUiRegistryReloadPending();
+  menufont::Style targetStyle = menufont::kDefault;
+  std::string targetSdFamily;
+  resolveInterfaceSelection(targetStyle, targetSdFamily);
 
-constexpr int kSystemFallbackFontId = 0x70B0'0099;
-// A line redirected off the 10px pixel cut should land on a face of its own
-// size, not on the 12pt one: the neighbouring lines stay at the small size.
-constexpr int kSystemFallbackSmallFontId = 0x70B0'009A;
+  if (!forceReload && registeredSdFamily == targetSdFamily &&
+      (!targetSdFamily.empty() || registeredStyle == targetStyle)) {
+    pixelui::uppercaseLabels = registeredSdFamily.empty() && registeredStyle == menufont::Style::Pixel;
+    return;
+  }
+
+  if (!targetSdFamily.empty()) {
+    if (forceReload || registeredSdFamily != targetSdFamily) {
+      bindMenuFonts(renderer, targetStyle);
+      sdFontSystem.unloadUiFont();
+      uiBindingsValid = false;
+      if (sdFontSystem.loadUiFont(targetSdFamily.c_str(), uiBindings) && bindSdMenuFonts(renderer, uiBindings)) {
+        uiBindingsValid = true;
+        registeredSdFamily = targetSdFamily;
+        registeredStyle = targetStyle;
+        pixelui::uppercaseLabels = false;
+        return;
+      }
+    } else {
+      pixelui::uppercaseLabels = false;
+      return;
+    }
+  }
+
+  if (bindMenuFonts(renderer, targetStyle)) registeredStyle = targetStyle;
+  sdFontSystem.unloadUiFont();
+  uiBindingsValid = false;
+  registeredSdFamily.clear();
+  pixelui::uppercaseLabels = registeredStyle == menufont::Style::Pixel;
+}
 
 void ensureFonts(GfxRenderer& renderer) {
   pixelui::turkicCase = I18N.getLanguage() == Language::TR || I18N.getLanguage() == Language::AZ;
   pixelui::preserveTranslatedCase = I18N.getLanguage() != Language::EN && I18N.getLanguage() != Language::ES;
-  // Font settings can clear this registry while built-in faces remain loaded.
-  // Shared map entries are reused; no image or per-label allocation.
-  renderer.insertFont(kSystemFallbackFontId, ui12FontFamily);
-  renderer.insertFont(kSystemFallbackSmallFontId, ui10FontFamily);
-  renderer.setFallbackFont(kButtonFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kUiFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kDisplayFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kTileFontId, kSystemFallbackSmallFontId);
-  renderer.setFallbackFont(kLibraryFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kBookListFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kProseFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kCarouselTitleFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(UI_12_FONT_ID, kSystemFallbackFontId);
-  renderer.setFallbackFont(UI_10_FONT_ID, kSystemFallbackFontId);
-  renderer.setFallbackFont(SMALL_FONT_ID, kSystemFallbackSmallFontId);
-  const auto style = interfaceFontStyle();
-  pixelui::uppercaseLabels = style == menufont::Style::Pixel;
   if (registered) {
     syncInterfaceFonts(renderer);
     return;
@@ -206,13 +326,9 @@ void ensureFonts(GfxRenderer& renderer) {
   renderer.insertFont(kSerifTileFontId, serifTileFamily);
   renderer.insertFont(kSerifSmallFontId, serifSmallFamily);
   renderer.insertFont(kSerifTitleFontId, serifTitleFamily);
-  renderer.setFallbackFont(kReadingFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kReadingSmallFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kSerifTileFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kSerifSmallFontId, kSystemFallbackFontId);
-  renderer.setFallbackFont(kSerifTitleFontId, kSystemFallbackFontId);
-  if (bindMenuFonts(renderer, style)) registeredStyle = style;
+  ensureSystemFallbacks(renderer);
   registered = true;
+  syncInterfaceFonts(renderer);
 }
 
 int sansReadingFont(GfxRenderer& renderer, bool small) {

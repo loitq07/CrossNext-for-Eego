@@ -98,6 +98,59 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   return s;
 }
 
+inline SettingInfo buildMenuFontSetting(const SdCardFontRegistry* registry) {
+  std::vector<StrId> enumValues = {StrId::STR_MENU_FONT_PIXEL, StrId::STR_MENU_FONT_CLASSIC,
+                                   StrId::STR_MENU_FONT_NOTO_SANS, StrId::STR_MENU_FONT_NOTO_SERIF};
+  std::vector<std::string> sdFamilyNames;
+  if (registry) {
+    const auto& families = registry->getFamilies();
+    sdFamilyNames.reserve(families.size());
+    for (const auto& f : families) {
+      if (!readerFontUpgradesUbuntu(f)) sdFamilyNames.push_back(f.name);
+    }
+  }
+
+  std::vector<std::string> allStringValues;
+  if (!sdFamilyNames.empty()) {
+    allStringValues.reserve(enumValues.size() + sdFamilyNames.size());
+    for (const StrId id : enumValues) allStringValues.emplace_back(I18N.get(id));
+    allStringValues.insert(allStringValues.end(), sdFamilyNames.begin(), sdFamilyNames.end());
+  }
+
+  SettingInfo s;
+  s.nameId = StrId::STR_MENU_FONT;
+  s.type = SettingType::ENUM;
+  s.enumValues = std::move(enumValues);
+  s.enumStringValues = std::move(allStringValues);
+  s.key = "menuFontStyle";
+
+  s.valueGetter = [sdFamilyNames]() -> uint8_t {
+    if (SETTINGS.menuSdFontFamily[0] != '\0') {
+      for (int i = 0; i < static_cast<int>(sdFamilyNames.size()); ++i) {
+        if (sdFamilyNames[i] == SETTINGS.menuSdFontFamily) {
+          return static_cast<uint8_t>(int(menufont::Style::Count) + i);
+        }
+      }
+    }
+    return uint8_t(menufont::normalized(SETTINGS.menuFontStyle));
+  };
+
+  s.valueSetter = [sdFamilyNames](uint8_t v) {
+    if (v < uint8_t(menufont::Style::Count)) {
+      SETTINGS.menuFontStyle = v;
+      SETTINGS.menuSdFontFamily[0] = '\0';
+    } else {
+      const int sdIdx = v - int(menufont::Style::Count);
+      if (sdIdx >= 0 && sdIdx < static_cast<int>(sdFamilyNames.size())) {
+        std::strncpy(SETTINGS.menuSdFontFamily, sdFamilyNames[sdIdx].c_str(), sizeof(SETTINGS.menuSdFontFamily) - 1);
+        SETTINGS.menuSdFontFamily[sizeof(SETTINGS.menuSdFontFamily) - 1] = '\0';
+      }
+    }
+  };
+
+  return s;
+}
+
 inline SettingInfo buildSleepHighlightFontSetting(const SdCardFontRegistry* registry) {
   std::vector<StrId> enumValues = {StrId::STR_NOTO_SERIF};
   std::vector<std::string> enumStringValues;
@@ -449,6 +502,11 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     auto it = std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_FONT_FAMILY; });
     if (it != v.end()) {
       *it = buildFontFamilySetting(registry);
+    }
+    auto menuIt =
+        std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_MENU_FONT; });
+    if (menuIt != v.end()) {
+      *menuIt = buildMenuFontSetting(registry);
     }
   }
   {

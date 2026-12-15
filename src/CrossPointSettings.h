@@ -5,6 +5,8 @@
 #include <PersistableStore.h>
 
 #include <cstdint>
+#include <map>
+#include <string>
 
 #include "apps_local/power/PowerWakePolicy.h"
 #include "apps_local/readerbars/ReaderBarsConfig.h"
@@ -420,6 +422,10 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t menuFontStyle = uint8_t(menufont::kDefault);
   uint8_t menuFontOverrides[menufont::kSectionCount]{};
   uint8_t menuFontItemOverrides[menufont::kItemCount]{};
+  // Downloaded SD card font family overrides for the interface (empty = use built-in style).
+  char menuSdFontFamily[64] = "";
+  char menuFontSectionSdFamilies[menufont::kSectionCount][64]{};
+  std::map<uint8_t, std::string> menuFontItemSdFamilies;
   // Sunlight fading compensation
   uint8_t fadingFix = 0;
   // Clean full refreshes on Sticky UI/Home/sleep/image transitions to reduce ghosting (0 = off/fast default, 1 = on)
@@ -565,6 +571,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // the only set a built-in family ships — otherwise the settings UI would keep
   // offering a size nothing renders at. Both fields are persisted in one write.
   void clearSdFontFamily();
+  // Clear downloaded UI font selections matching `familyName` and persist if changed.
+  bool clearMenuSdFontFamily(const char* familyName);
 
   // Resolved status-bar composition. Consumers read the spec; only settings
   // editors read the raw fields.

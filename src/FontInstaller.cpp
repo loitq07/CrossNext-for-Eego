@@ -149,6 +149,9 @@ FontInstaller::Error FontInstaller::deleteFamily(const char* familyName) {
     SETTINGS.clearSdFontFamily();
     LOG_DBG("FONT", "Cleared active SD font (deleted family: %s)", familyName);
   }
+  if (SETTINGS.clearMenuSdFontFamily(familyName)) {
+    LOG_DBG("FONT", "Cleared active UI SD font (deleted family: %s)", familyName);
+  }
 
   return Error::OK;
 }

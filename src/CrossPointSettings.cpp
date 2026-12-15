@@ -140,6 +140,28 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   auto contentFonts = doc["menuFontItems"].to<JsonObject>();
   for (int n = 0; n < menufont::kItemCount; ++n)
     if (menuFontItemOverrides[n]) contentFonts[menufont::kItemKeys[n]] = menuFontItemOverrides[n];
+  if (menuSdFontFamily[0] != '\0') {
+    doc["menuSdFontFamily"] = menuSdFontFamily;
+  }
+  bool hasSectionSdFonts = false;
+  for (int n = 1; n < menufont::kSectionCount; ++n) {
+    if (menuFontSectionSdFamilies[n][0] != '\0') {
+      hasSectionSdFonts = true;
+      break;
+    }
+  }
+  if (hasSectionSdFonts) {
+    auto sdOverrides = doc["menuFontSdOverrides"].to<JsonArray>();
+    for (int n = 1; n < menufont::kSectionCount; ++n) sdOverrides.add(menuFontSectionSdFamilies[n]);
+  }
+  if (!menuFontItemSdFamilies.empty()) {
+    auto contentSdFonts = doc["menuFontSdItems"].to<JsonObject>();
+    for (const auto& [idx, name] : menuFontItemSdFamilies) {
+      if (idx < menufont::kItemCount && !name.empty()) {
+        contentSdFonts[menufont::kItemKeys[idx]] = name;
+      }
+    }
+  }
   auto quick = doc["quickActions"].to<JsonArray>();
   for (uint8_t action : quickActions) quick.add(action);
   // SD card font family name — not in SettingsList, save manually
@@ -248,6 +270,18 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     const auto value = doc["menuFontItems"][menufont::kItemKeys[n]];
     menuFontItemOverrides[n] = value.is<uint8_t>() ? uint8_t(menufont::normalizedOverride(value.as<uint8_t>())) : 0;
     if (value.is<uint8_t>() && value.as<uint8_t>() != menuFontItemOverrides[n]) needsResave = true;
+  }
+  copyToField(menuSdFontFamily, doc["menuSdFontFamily"] | "", sizeof(menuSdFontFamily));
+  const auto sdOverrides = doc["menuFontSdOverrides"];
+  for (int n = 1; n < menufont::kSectionCount; ++n) {
+    copyToField(menuFontSectionSdFamilies[n], sdOverrides[n - 1] | "", sizeof(menuFontSectionSdFamilies[n]));
+  }
+  menuFontItemSdFamilies.clear();
+  for (int n = 0; n < menufont::kItemCount; ++n) {
+    const char* sdName = doc["menuFontSdItems"][menufont::kItemKeys[n]] | "";
+    if (sdName[0] != '\0') {
+      menuFontItemSdFamilies[uint8_t(n)] = sdName;
+    }
   }
   if (doc["quickActions"].is<JsonArrayConst>() && doc["quickActions"].size() == quickui::kSlots) {
     uint16_t used = 0;
@@ -637,6 +671,31 @@ void CrossPointSettings::clearSdFontFamily() {
   fontPointSize =
       snapToNearestPointSize(BUILTIN_READER_POINT_SIZES, std::size(BUILTIN_READER_POINT_SIZES), fontPointSize);
   saveToFile();
+}
+
+bool CrossPointSettings::clearMenuSdFontFamily(const char* familyName) {
+  if (!familyName || !*familyName) return false;
+  bool changed = false;
+  if (std::strcmp(menuSdFontFamily, familyName) == 0) {
+    menuSdFontFamily[0] = '\0';
+    changed = true;
+  }
+  for (int n = 1; n < menufont::kSectionCount; ++n) {
+    if (std::strcmp(menuFontSectionSdFamilies[n], familyName) == 0) {
+      menuFontSectionSdFamilies[n][0] = '\0';
+      changed = true;
+    }
+  }
+  for (auto it = menuFontItemSdFamilies.begin(); it != menuFontItemSdFamilies.end();) {
+    if (it->second == familyName) {
+      it = menuFontItemSdFamilies.erase(it);
+      changed = true;
+    } else {
+      ++it;
+    }
+  }
+  if (changed) saveToFile();
+  return changed;
 }
 
 int CrossPointSettings::getReaderFontId() const {

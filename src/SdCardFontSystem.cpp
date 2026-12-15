@@ -15,6 +15,7 @@
 
 #include "CrossPointSettings.h"
 #include "ReaderFontSizes.h"
+#include "apps_local/ui/ToyboxFonts.h"
 #include "fontIds.h"
 
 namespace {
@@ -192,6 +193,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   }
 
   languageUiFonts_.begin(renderer);
+  toybox::syncInterfaceFonts(renderer);
   LOG_DBG("SDFS", "SD font system ready (%d families discovered)", registry_.getFamilyCount());
 }
 
@@ -203,10 +205,14 @@ bool SdCardFontSystem::refreshRegistry(GfxRenderer& renderer) {
   bool registryWasDirty = registryDirty_.exchange(false, std::memory_order_acquire);
   if (registryWasDirty) {
     LOG_DBG("SDFS", "Registry dirty — re-discovering fonts");
+    toybox::releaseUiSdFont(renderer);
     registry_.discover();
+    uiRegistryReloadPending_.store(true, std::memory_order_release);
   }
   registryWasDirty |= registryReloadPending_.exchange(false, std::memory_order_acquire);
   if (registryWasDirty) {
+    toybox::releaseUiSdFont(renderer);
+    uiRegistryReloadPending_.store(true, std::memory_order_release);
     unloadCpfonts(renderer);
     const bool used = readerDefaultsReady_;
     readerDefaults_.unloadAll(renderer);
@@ -216,6 +222,7 @@ bool SdCardFontSystem::refreshRegistry(GfxRenderer& renderer) {
     readerDefaultsHash_ = 0;
     if (used || usesBundledReaderDefaults(registry_, SETTINGS.sdFontFamilyName))
       loadReaderDefaults(renderer, SETTINGS.fontPointSize);
+    toybox::syncInterfaceFonts(renderer);
   }
   return registryWasDirty;
 }
@@ -600,10 +607,127 @@ int SdCardFontSystem::resolveFontId(const char* familyName, const uint8_t pointS
   return manager_.getFontId(familyName);
 }
 
+void SdCardFontSystem::unloadUiFont() {
+#if CROSSPOINT_VECTOR_FONTS
+  uiTtfBody_.reset();
+  uiTtfSmall_.reset();
+  freeTtfSources(uiTtfSources_);
+#endif
+  uiCpSmall_.reset();
+  uiCpBody_.reset();
+  uiCpBodyFamily_ = EpdFontFamily(14, nullptr);
+  uiCpSmallFamily_ = EpdFontFamily(10, nullptr);
+  uiFamily_.clear();
+  uiLoadedIsVector_ = false;
+}
+
+bool SdCardFontSystem::loadUiFont(const char* familyName, UiFontBindings& out) {
+  out = UiFontBindings{};
+  if (!familyName || !*familyName) return false;
+  const auto* family = registry_.findFamily(familyName);
+  if (!family) return false;
+
+  if (uiFamily_ == familyName) {
+#if CROSSPOINT_VECTOR_FONTS
+    if (uiLoadedIsVector_ && uiTtfBody_ && uiTtfSmall_) {
+      out.body = uiTtfBody_->family();
+      out.small = uiTtfSmall_->family();
+      out.ttfBody = uiTtfBody_.get();
+      out.ttfSmall = uiTtfSmall_.get();
+      return true;
+    }
+#endif
+    if (!uiLoadedIsVector_ && uiCpBody_) {
+      out.body = uiCpBodyFamily_;
+      out.small = uiCpSmall_ ? uiCpSmallFamily_ : uiCpBodyFamily_;
+      out.sdBody = uiCpBody_.get();
+      out.sdSmall = uiCpSmall_ ? uiCpSmall_.get() : uiCpBody_.get();
+      return true;
+    }
+  }
+
+  unloadUiFont();
+
+#if CROSSPOINT_VECTOR_FONTS
+  if (family->vector) {
+    if (!openTtfFamilySources(*family, uiTtfSources_)) return false;
+    uiTtfBody_ = makeUniqueNoThrow<TtfEpdFont>();
+    uiTtfSmall_ = makeUniqueNoThrow<TtfEpdFont>();
+    if (!uiTtfBody_ || !uiTtfSmall_) {
+      LOG_ERR("SDFS", "OOM: UI TtfEpdFont for %s", family->name.c_str());
+      unloadUiFont();
+      return false;
+    }
+    addTtfSources(uiTtfSources_, *uiTtfBody_);
+    addTtfSources(uiTtfSources_, *uiTtfSmall_);
+    const bool okBody = uiTtfBody_->load(14, /*twoBit=*/false, /*glyphCacheBytes=*/64 * 1024, /*maxGlyphs=*/512);
+    const bool okSmall =
+        okBody && uiTtfSmall_->load(10, /*twoBit=*/false, /*glyphCacheBytes=*/48 * 1024, /*maxGlyphs=*/512);
+    if (!okSmall) {
+      LOG_ERR("SDFS", "Failed to load UI TTF font %s", family->name.c_str());
+      unloadUiFont();
+      return false;
+    }
+    uiTtfBody_->retainReaderCache(true);
+    uiTtfSmall_->retainReaderCache(true);
+    uiTtfBody_->build(" ");
+    uiTtfSmall_->build(" ");
+    uiFamily_ = family->name;
+    uiLoadedIsVector_ = true;
+    out.body = uiTtfBody_->family();
+    out.small = uiTtfSmall_->family();
+    out.ttfBody = uiTtfBody_.get();
+    out.ttfSmall = uiTtfSmall_.get();
+    LOG_DBG("SDFS", "Loaded UI TTF font: %s", family->name.c_str());
+    return true;
+  }
+#endif
+
+  const SdCardFontFileInfo* bodyFile = family->findNearestSize(14);
+  const SdCardFontFileInfo* smallFile = family->findNearestSize(10);
+  if (!bodyFile) bodyFile = smallFile;
+  if (!smallFile) smallFile = bodyFile;
+  if (!bodyFile) return false;
+
+  char path[SdCardFontFamilyInfo::PATH_BUFFER_SIZE];
+  if (!family->filePath(*bodyFile, path, sizeof(path))) return false;
+  auto bodyFont = makeUniqueNoThrow<SdCardFont>();
+  if (!bodyFont || !bodyFont->load(path) || !bodyFont->getEpdFont(0)) {
+    LOG_ERR("SDFS", "Failed to load UI .cpfont %s", path);
+    return false;
+  }
+
+  std::unique_ptr<SdCardFont> smallFont;
+  if (smallFile && smallFile->pointSize != bodyFile->pointSize && family->filePath(*smallFile, path, sizeof(path))) {
+    auto candidate = makeUniqueNoThrow<SdCardFont>();
+    if (candidate && candidate->load(path) && candidate->getEpdFont(0)) {
+      smallFont = std::move(candidate);
+    }
+  }
+
+  uiCpBody_ = std::move(bodyFont);
+  uiCpSmall_ = std::move(smallFont);
+  uiCpBodyFamily_ = EpdFontFamily(bodyFile->pointSize, uiCpBody_->getEpdFont(0), uiCpBody_->getEpdFont(1),
+                                  uiCpBody_->getEpdFont(2), uiCpBody_->getEpdFont(3));
+  if (uiCpSmall_) {
+    uiCpSmallFamily_ = EpdFontFamily(smallFile->pointSize, uiCpSmall_->getEpdFont(0), uiCpSmall_->getEpdFont(1),
+                                     uiCpSmall_->getEpdFont(2), uiCpSmall_->getEpdFont(3));
+  }
+  uiFamily_ = family->name;
+  uiLoadedIsVector_ = false;
+  out.body = uiCpBodyFamily_;
+  out.small = uiCpSmall_ ? uiCpSmallFamily_ : uiCpBodyFamily_;
+  out.sdBody = uiCpBody_.get();
+  out.sdSmall = uiCpSmall_ ? uiCpSmall_.get() : uiCpBody_.get();
+  LOG_DBG("SDFS", "Loaded UI .cpfont: %s (%upt/%upt)", family->name.c_str(), bodyFile->pointSize,
+          smallFile ? smallFile->pointSize : bodyFile->pointSize);
+  return true;
+}
+
 #if CROSSPOINT_VECTOR_FONTS
 
-void SdCardFontSystem::freeTtfSources() {
-  for (auto& s : ttfSources_) {
+void SdCardFontSystem::freeTtfSources(TtfSource (&sources)[4]) {
+  for (auto& s : sources) {
     s.bytes.clear();
     freeink::font::PsramVector<uint8_t>().swap(s.bytes);  // actually release
     if (s.file) s.file.close();
@@ -633,7 +757,7 @@ bool SdCardFontSystem::loadTtfVariant(const uint8_t pointSize, const int fontId)
     return false;
   }
   // Variants carry headings and inline runs, so a modest cache covers them.
-  addTtfSources(*font);
+  addTtfSources(ttfSources_, *font);
   if (!font->load(pointSize, /*twoBit=*/true, /*glyphCacheBytes=*/64 * 1024, /*maxGlyphs=*/512)) return false;
   font->build(" ");
   renderer_->insertFont(fontId, font->family());
@@ -677,13 +801,13 @@ void SdCardFontSystem::unloadTtf(GfxRenderer& renderer) {
     renderer.removeFont(ttfFontId_);  // drop from the renderer's fontMap
   }
   ttf_.reset();  // frees the FT faces first (they read ttfSources_)
-  freeTtfSources();
+  freeTtfSources(ttfSources_);
   ttfFamily_.clear();
   ttfFontId_ = 0;
   ttfPointSize_ = 0;
 }
 
-bool SdCardFontSystem::openTtfSource(const uint8_t style, const std::string& path) {
+bool SdCardFontSystem::openTtfSource(TtfSource (&sources)[4], const uint8_t style, const std::string& path) {
   if (style >= 4) return false;
   // Small fonts are read fully into RAM (fastest, fewest SD reads; PSRAM when
   // present). Large fonts (e.g. multi-MB variable/CJK) STREAM from SD so the
@@ -709,7 +833,7 @@ bool SdCardFontSystem::openTtfSource(const uint8_t style, const std::string& pat
     f.close();
     return false;
   }
-  TtfSource& s = ttfSources_[style];
+  TtfSource& s = sources[style];
   // A resident buffer lands in PSRAM when fiFontMalloc can place it there;
   // otherwise it competes with everything else in internal DRAM. PsramAlloc
   // aborts on OOM, so this gate is load-bearing on no-PSRAM boards (X4/C3):
@@ -775,9 +899,9 @@ unsigned long SdCardFontSystem::prefixRead(void* ctx, const unsigned long offset
   return SdCardFontRegistry::halFileRead(&s->file, offset, buffer, count);
 }
 
-void SdCardFontSystem::addTtfSources(TtfEpdFont& font) {
+void SdCardFontSystem::addTtfSources(TtfSource (&sources)[4], TtfEpdFont& font) {
   for (uint8_t st = 0; st < 4; ++st) {
-    TtfSource& s = ttfSources_[st];
+    TtfSource& s = sources[st];
     if (!s.present) continue;
     if (s.streamed) {
       font.addStreamSource(st, &SdCardFontSystem::prefixRead, &s, s.size);
@@ -785,6 +909,25 @@ void SdCardFontSystem::addTtfSources(TtfEpdFont& font) {
       font.addResidentSource(st, s.bytes.data(), static_cast<uint32_t>(s.bytes.size()));
     }
   }
+}
+
+bool SdCardFontSystem::openTtfFamilySources(const SdCardFontFamilyInfo& family, TtfSource (&sources)[4]) {
+  if (family.files.empty()) return false;
+  char path[SdCardFontFamilyInfo::PATH_BUFFER_SIZE];
+  for (const auto& file : family.files) {
+    const uint8_t role = file.style < 4 ? file.style : 0;
+    if (sources[role].present) continue;  // registry already deduped by role
+    if (!family.filePath(file, path, sizeof(path))) {
+      LOG_ERR("SDFS", "Vector font path too long in family %s", family.name.c_str());
+      continue;
+    }
+    openTtfSource(sources, role, path);
+  }
+  if (!sources[0].present) {
+    freeTtfSources(sources);
+    return false;
+  }
+  return true;
 }
 
 void SdCardFontSystem::setupTtfUiFallbacks(GfxRenderer& renderer) {
@@ -812,7 +955,7 @@ void SdCardFontSystem::setupTtfUiFallbacks(GfxRenderer& renderer) {
       LOG_ERR("SDFS", "OOM: TtfEpdFont for UI fallback @%upt", ui.pointSize);
       continue;  // built-in bitmap UI fonts keep covering this size
     }
-    addTtfSources(*f);
+    addTtfSources(ttfSources_, *f);
     const bool ok = f->load(ui.pointSize, /*twoBit=*/true, /*glyphCacheBytes=*/16 * 1024, /*maxGlyphs=*/384);
     if (!ok) continue;
     LOG_DBG("SDFS", "TTF UI fallback @%upt loaded (heap free %u)", ui.pointSize, (unsigned)ESP.getFreeHeap());
@@ -876,7 +1019,7 @@ void SdCardFontSystem::loadTtfFamily(const SdCardFontFamilyInfo& family, GfxRend
       // One extra face set shares source bytes; large glyph working sets use in-place resize.
       auto next = makeUniqueNoThrow<TtfEpdFont>();
       if (next) {
-        addTtfSources(*next);
+        addTtfSources(ttfSources_, *next);
         if (next->load(size, true, cacheBytes, maxGlyphs)) {
           next->retainReaderCache(true);
           next->build(" ");
@@ -920,21 +1063,10 @@ void SdCardFontSystem::loadTtfFamily(const SdCardFontFamilyInfo& family, GfxRend
   // 3=bold-italic). A single-file family (loose .ttf, or a folder with one file)
   // supplies only regular; TtfEpdFont then derives bold/italic from the wght axis
   // or an oblique shear. Extra files upgrade those styles to the real designs.
-  char path[SdCardFontFamilyInfo::PATH_BUFFER_SIZE];
-  for (const auto& file : family.files) {
-    const uint8_t role = file.style < 4 ? file.style : 0;
-    if (ttfSources_[role].present) continue;  // registry already deduped by role
-    if (!family.filePath(file, path, sizeof(path))) {
-      LOG_ERR("SDFS", "Vector font path too long in family %s", family.name.c_str());
-      continue;
-    }
-    openTtfSource(role, path);
-  }
-  if (!ttfSources_[0].present) {
+  if (!openTtfFamilySources(family, ttfSources_)) {
     // Possibly a transient SD read failure: keep the user's selection so the
     // next ensureLoaded() retries; this session falls back to the built-in.
     LOG_ERR("SDFS", "Vector family %s: regular file failed to open (keeping selection)", family.name.c_str());
-    freeTtfSources();
     return;
   }
 
@@ -943,10 +1075,10 @@ void SdCardFontSystem::loadTtfFamily(const SdCardFontFamilyInfo& family, GfxRend
     // Transient OOM: keep the user's selection (unlike a parse failure) so the
     // next ensureLoaded() can retry once heap pressure passes.
     LOG_ERR("SDFS", "OOM: TtfEpdFont for %s", family.name.c_str());
-    freeTtfSources();
+    freeTtfSources(ttfSources_);
     return;
   }
-  addTtfSources(*ttf_);
+  addTtfSources(ttfSources_, *ttf_);
   const bool ok = ttf_->load(size, /*twoBit=*/true, cacheBytes, maxGlyphs);
   if (ok) ttf_->retainReaderCache(true);
   if (!ok) {
@@ -956,7 +1088,7 @@ void SdCardFontSystem::loadTtfFamily(const SdCardFontFamilyInfo& family, GfxRend
     // font costs one failed load per reader entry, visible in the log.
     LOG_ERR("SDFS", "FreeInkFont could not parse %s (keeping selection)", family.name.c_str());
     ttf_.reset();
-    freeTtfSources();
+    freeTtfSources(ttfSources_);
     return;
   }
   // Seed the regular face's glyph cache; other styles + glyphs fault on demand.

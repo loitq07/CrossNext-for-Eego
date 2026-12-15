@@ -310,6 +310,28 @@ bool GfxRenderer::replaceBuiltinFont(const int fontId, EpdFontFamily font) {
   return true;
 }
 
+bool GfxRenderer::rebindInterfaceFont(const int fontId, EpdFontFamily font, SdCardFont* const sdFont,
+                                      TtfEpdFont* const ttfFont) {
+  const auto entry = fontMap.find(fontId);
+  if (entry == fontMap.end()) {
+    LOG_ERR("GFX", "Cannot rebind unregistered font %d", fontId);
+    return false;
+  }
+  entry->second = font;
+  if (sdFont) {
+    sdCardFonts_[fontId] = sdFont;
+  } else {
+    sdCardFonts_.erase(fontId);
+  }
+  if (ttfFont) {
+    ttfFonts_[fontId] = ttfFont;
+  } else {
+    ttfFonts_.erase(fontId);
+  }
+  sdCardFontScales_.erase(fontId);
+  return true;
+}
+
 int GfxRenderer::resolveTextFontId(const int fontId, const char* text, const EpdFontFamily::Style style) const {
   return fontfallback::resolve(
       fontMap, fallbackFontMap_, fontId, text, style, &languageFallbackFontMap_, const_cast<GfxRenderer*>(this),

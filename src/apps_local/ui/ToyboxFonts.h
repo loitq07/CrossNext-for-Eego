@@ -9,7 +9,11 @@
 
 namespace toybox {
 menufont::Style interfaceFontStyle();
+// Active downloaded interface font family name, or "" when using a built-in style.
+const char* interfaceFontFamilyName();
 void syncInterfaceFonts(GfxRenderer& renderer);
+// Unbind any active downloaded UI font back to built-in faces before freeing it.
+void releaseUiSdFont(GfxRenderer& renderer);
 
 // Arbitrary ids that cannot collide with fontIds.h, which are FNV-ish hashes of
 // the generated font names.

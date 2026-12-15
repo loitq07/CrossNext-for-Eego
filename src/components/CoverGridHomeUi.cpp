@@ -406,9 +406,11 @@ void CoverGridHomeUi::drawLicorice(UiScreen& screen) {
   };
   const int orientation = int(renderer.getOrientation());
   const auto font = toybox::interfaceFontStyle();
+  const char* fontFamily = toybox::interfaceFontFamilyName();
   hash(&orientation, sizeof(orientation));
   hash(&SETTINGS.screenInverted, sizeof(SETTINGS.screenInverted));
   hash(&font, sizeof(font));
+  if (fontFamily && *fontFamily) hash(fontFamily, std::strlen(fontFamily) + 1);
   const char* newLabel = tr(STR_HOME_NEW_BOOK);
   hash(newLabel, std::strlen(newLabel) + 1);
   for (int n = 1; n <= rows * columns && size_t(n) < books->size(); ++n) {

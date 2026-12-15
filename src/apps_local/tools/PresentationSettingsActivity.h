@@ -36,6 +36,9 @@ class PresentationSettingsActivity final : public UiListActivity {
     return kind == Kind::GameFonts ? menufont::Section::Games : menufont::Section::Apps;
   }
   uint8_t& fontChoice(int row);
+  uint8_t fontItemKey(int row) const;
+  const char* fontSdChoice(int row) const;
+  void setFontSdChoice(int row, const char* familyName);
   uint8_t& themeChoice(int row);
   const char* fontTargetName(int row) const;
   static void fontRow(void*, uint16_t, freeink::ui::ListItem&);
