@@ -1456,7 +1456,6 @@ U halTiltSensor
 U heap_caps_free
 U heap_caps_malloc
 U hypot
-U isalnum
 U isalpha
 U isspace
 U llround
