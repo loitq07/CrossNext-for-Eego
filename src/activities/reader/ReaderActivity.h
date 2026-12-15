@@ -14,6 +14,7 @@
 #include "apps_local/readerbars/ReaderPace.h"
 #include "apps_local/readertext/ContentsJump.h"
 #include "apps_local/readertext/ContentsReturnUi.h"
+#include "apps_local/readertext/TouchZone.h"
 
 class ReaderActivity : public Activity {
   friend class ActivityManager;
@@ -92,7 +93,10 @@ class ReaderActivity : public Activity {
   }
   virtual bool canStartRemoteRadio() const { return true; }
   virtual bool inputOverPage() const { return endOfBookMenuActive(); }
-  virtual bool readerMenuTapAllowed(int, int) const { return true; }
+  virtual bool readerMenuTapAllowed(int, int) const;
+  virtual void openChapterSelection() {}
+  void openQuickSettings();
+  virtual bool handleTouchZoneAction(touchzone::Action action);
   bool hasReadingOverlay() const override { return inputOverPage(); }
   virtual bool isAtEndOfBook() const = 0;
   // Called with the render lock held, after the completion record is durable.

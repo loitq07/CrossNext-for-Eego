@@ -25,6 +25,7 @@
 #include "SdCardFontSystem.h"
 #include "XtcReaderActivity.h"
 #include "activities/util/ConfirmationActivity.h"
+#include "activities/util/FrontlightPanelActivity.h"
 #include "apps_local/readertext/BookTextPreferences.h"
 #include "util/PluginEvents.h"
 
@@ -415,8 +416,16 @@ void ReaderActivity::loop() {
   if (handleContentsReturn()) return;
   if (handleBackNavigation()) return;
 
-  const auto touch = ReaderUtils::detectTouchPageTurn(
-      renderer, mappedInput, false, SETTINGS.xtcInvertPageDirection && FsHelpers::hasXtcExtension(bookPath));
+  const bool invertDirection = SETTINGS.xtcInvertPageDirection && FsHelpers::hasXtcExtension(bookPath);
+  if (!isAtEndOfBook()) {
+    const auto zoneAction = ReaderUtils::detectTouchZoneAction(renderer, mappedInput, false, invertDirection);
+    if (zoneAction != touchzone::Action::NextPage && zoneAction != touchzone::Action::PrevPage &&
+        handleTouchZoneAction(zoneAction)) {
+      return;
+    }
+  }
+
+  const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput, false, invertDirection);
   auto [prevTriggered, nextTriggered, fromTilt] = ReaderUtils::detectPageTurn(mappedInput);
   prevTriggered = prevTriggered || touch.prev;
   nextTriggered = nextTriggered || touch.next;
@@ -466,6 +475,49 @@ void ReaderActivity::render(RenderLock&&) {
 void ReaderActivity::drawConfiguredBars(const readerbars::Data& data) {
   readerbars::draw(renderer, SETTINGS.readerBars.top, readerbars::Position::Top, data, barWorkspace);
   readerbars::draw(renderer, SETTINGS.readerBars.bottom, readerbars::Position::Bottom, data, barWorkspace);
+}
+
+bool ReaderActivity::readerMenuTapAllowed(int, int) const { return !SETTINGS.touchZoneEnabled; }
+
+void ReaderActivity::openQuickSettings() {
+  if (auto panel = makeUniqueNoThrow<FrontlightPanelActivity>(renderer, mappedInput)) {
+    activityManager.pushActivity(std::move(panel));
+  }
+}
+
+bool ReaderActivity::handleTouchZoneAction(const touchzone::Action action) {
+  switch (action) {
+    case touchzone::Action::ReaderMenu:
+      haptic_feedback::touchAction();
+      openTextSettings();
+      return true;
+    case touchzone::Action::Contents:
+      haptic_feedback::touchAction();
+      openChapterSelection();
+      return true;
+    case touchzone::Action::QuickSettings:
+      haptic_feedback::touchAction();
+      openQuickSettings();
+      return true;
+    case touchzone::Action::ForceRefresh:
+      haptic_feedback::touchAction();
+      handleForcedRefresh();
+      return true;
+    case touchzone::Action::NextChapter:
+    case touchzone::Action::PrevChapter: {
+      const bool changed = skipPages(action == touchzone::Action::NextChapter ? 1 : -1);
+      notePageTurn(false, changed);
+      if (changed) haptic_feedback::touchAction(true);
+      requestUpdate();
+      return true;
+    }
+    case touchzone::Action::Home:
+      haptic_feedback::touchAction();
+      onGoHome();
+      return true;
+    default:
+      return false;
+  }
 }
 
 bool ReaderActivity::handleForcedRefresh() {

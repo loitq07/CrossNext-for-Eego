@@ -37,6 +37,7 @@
 #include "SettingsList.h"
 #include "StatusBarSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "TouchZoneSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #if FREEINK_CAP_BLE_HID_HOST
 #endif
@@ -94,7 +95,7 @@ int settingsGroup(const SettingInfo& s, int category) {
     if (s.valuePtr == &CrossPointSettings::touchScreenLocked ||
         s.valuePtr == &CrossPointSettings::touchReaderControls || s.valuePtr == &CrossPointSettings::pageTurnGesture ||
         s.valuePtr == &CrossPointSettings::previousPageGesture ||
-        s.valuePtr == &CrossPointSettings::xtcInvertPageDirection)
+        s.valuePtr == &CrossPointSettings::xtcInvertPageDirection || s.action == SettingAction::TouchZone)
       return 1;
     if (s.valuePtr == &CrossPointSettings::vibration || s.valuePtr == &CrossPointSettings::hapticIntensity || s.valuePtr == &CrossPointSettings::keySound || s.valuePtr == &CrossPointSettings::buzzerVolume) return 2;
     return 0;
@@ -166,6 +167,8 @@ StrId settingHelp(const SettingInfo& setting) {
       return StrId::STR_SETTINGS_PLUGINS_HELP;
     case SettingAction::About:
       return StrId::STR_SETTINGS_ABOUT_HELP;
+    case SettingAction::TouchZone:
+      return StrId::STR_TOUCH_ZONE_HELP;
     default:
       return StrId::STR_NONE_OPT;
   }
@@ -312,6 +315,9 @@ void SettingsActivity::rebuildSettingsLists() {
   if (BoardConfig::hasHomeKey()) {
     controlsSettings.insert(controlsSettings.begin(),
                             SettingInfo::Action(StrId::STR_HOME_BUTTON, SettingAction::HomeButton));
+  }
+  if (BoardConfig::hasTouch() && SETTINGS.touchReaderControls) {
+    controlsSettings.push_back(SettingInfo::Action(StrId::STR_TOUCH_ZONE, SettingAction::TouchZone));
   }
   systemSettings.push_back(SettingInfo::Action(StrId::STR_WIFI_NETWORKS, SettingAction::Network));
 #if FREEINK_CAP_BLE_HID_HOST || defined(SIMULATOR)
@@ -887,6 +893,18 @@ void SettingsActivity::toggleCurrentSetting() {
         startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
         return;
       }
+      case SettingAction::TouchZone: {
+        auto activity = makeUniqueNoThrow<TouchZoneSettingsActivity>(renderer, mappedInput);
+        if (!activity) {
+          LOG_ERR("SET", "OOM: Touch zone settings");
+          return;
+        }
+        startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+          rebuildSettingsLists();
+          requestUpdate();
+        });
+        return;
+      }
       case SettingAction::RemapFrontButtons:
         startActivityForResult(std::make_unique<ButtonRemapActivity>(renderer, mappedInput), resultHandler);
         break;
@@ -1130,6 +1148,8 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     return summary;
   }
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
+  if (setting.action == SettingAction::TouchZone)
+    return SETTINGS.touchZoneEnabled ? tr(STR_STATE_ON) : tr(STR_STATE_OFF);
   if (setting.action == SettingAction::Profiles)
     return profiles::displayName(profiles::Manager::getInstance().activeProfile());
   if (setting.action == SettingAction::Language) return I18N.getLanguageName();

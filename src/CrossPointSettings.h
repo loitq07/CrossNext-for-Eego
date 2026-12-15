@@ -9,6 +9,7 @@
 #include "apps_local/power/PowerWakePolicy.h"
 #include "apps_local/readerbars/ReaderBarsConfig.h"
 #include "apps_local/readertext/ReaderMenuTrigger.h"
+#include "apps_local/readertext/TouchZone.h"
 #include "apps_local/ui/QuickAction.h"
 #include "util/HomeButtonInput.h"
 #include "util/MenuFontStyle.h"
@@ -491,6 +492,13 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Which gestures turn the page in each direction (PAGE_TURN_GESTURE).
   uint8_t pageTurnGesture = TAP_AND_SWIPE;
   uint8_t previousPageGesture = TAP_AND_SWIPE;
+  // Custom 3x3 reading touch zone grid (row-major: 0..8).
+  uint8_t touchZoneEnabled = 0;
+  uint8_t touchZones[touchzone::kZoneCount] = {
+      uint8_t(touchzone::Action::PrevPage), uint8_t(touchzone::Action::NextPage), uint8_t(touchzone::Action::NextPage),
+      uint8_t(touchzone::Action::PrevPage), uint8_t(touchzone::Action::ReaderMenu), uint8_t(touchzone::Action::NextPage),
+      uint8_t(touchzone::Action::PrevPage), uint8_t(touchzone::Action::NextPage), uint8_t(touchzone::Action::NextPage),
+  };
   // Swap both horizontal page swipes and tap zones for fixed-layout manga.
   uint8_t xtcInvertPageDirection = 0;
   uint8_t xtcCoverRotation = 0;

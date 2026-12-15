@@ -28,7 +28,7 @@ class XtcReaderActivity final : public ReaderActivity {
 
   void renderPage();
   void renderConfiguredBars();
-  void openChapterSelection();
+  void openChapterSelection() override;
   void restoreContentsPosition(ContentsPosition position) override;
   ContentsPosition contentsPagePosition() const override { return {0, currentPage}; }
   void renderStatusBarOverlay(GfxRenderer& renderer, StatusBarOverlayPosition position) const;

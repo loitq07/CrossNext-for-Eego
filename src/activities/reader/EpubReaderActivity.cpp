@@ -629,7 +629,8 @@ bool EpubReaderActivity::handleReaderTouchActions() {
   if (!mappedInput.wasScreenTapped(x, y)) return false;
   RenderLock lock;
   if (!section || section->currentPage < 0 || section->currentPage >= section->pageCount) return false;
-  if (readertext::isBookmarkCorner(x, y, renderer.getScreenWidth(), renderer.getScreenHeight())) {
+  if (!SETTINGS.touchZoneEnabled &&
+      readertext::isBookmarkCorner(x, y, renderer.getScreenWidth(), renderer.getScreenHeight())) {
     automaticPageTurnActive = false;
     pendingManualTurn = 0;
     pendingManualTurnTouch = false;
@@ -817,7 +818,55 @@ void EpubReaderActivity::openClippings() {
 }
 
 bool EpubReaderActivity::readerMenuTapAllowed(int x, int y) const {
-  return !EpubReaderUtils::linkAtPoint(currentPageLinks, x, y, currentPageLinkMarginLeft, currentPageLinkMarginTop);
+  return !SETTINGS.touchZoneEnabled &&
+         !EpubReaderUtils::linkAtPoint(currentPageLinks, x, y, currentPageLinkMarginLeft, currentPageLinkMarginTop);
+}
+
+bool EpubReaderActivity::handleTouchZoneAction(const touchzone::Action action) {
+  switch (action) {
+    case touchzone::Action::Bookmark:
+      if (!section) return true;
+      automaticPageTurnActive = false;
+      pendingManualTurn = 0;
+      pendingManualTurnTouch = false;
+      addBookmark();
+      showBookmarkMessage = true;
+      bookmarkMessageTime = millis();
+      haptic_feedback::touchAction();
+      requestUpdate();
+      return true;
+    case touchzone::Action::Dictionary:
+      automaticPageTurnActive = false;
+      haptic_feedback::touchAction();
+      openDictionaryWordSelect();
+      return true;
+    case touchzone::Action::CreateClipping:
+      automaticPageTurnActive = false;
+      haptic_feedback::touchAction();
+      startClipSelection();
+      return true;
+    case touchzone::Action::NextChapter:
+    case touchzone::Action::PrevChapter: {
+      automaticPageTurnActive = false;
+      constexpr unsigned long kMinManualTurnGapMs = 200;
+      if (section && !RenderLock::peek() && (millis() - lastPageTurnTime) >= kMinManualTurnGapMs) {
+        const bool succeeded = skipPages(action == touchzone::Action::NextChapter ? 1 : -1);
+        notePageTurn(false, succeeded);
+        if (succeeded) haptic_feedback::touchAction(true);
+        requestUpdate();
+      }
+      return true;
+    }
+    case touchzone::Action::ReaderMenu:
+    case touchzone::Action::Contents:
+    case touchzone::Action::QuickSettings:
+    case touchzone::Action::ForceRefresh:
+    case touchzone::Action::Home:
+      automaticPageTurnActive = false;
+      return ReaderActivity::handleTouchZoneAction(action);
+    default:
+      return false;
+  }
 }
 void EpubReaderActivity::openTextSettings() {
   ensureCompletionStatus();
@@ -995,10 +1044,17 @@ void EpubReaderActivity::loop() {
   }
 
   if (automaticPageTurnActive) {
-    const bool touchStopsAutoTurn = ReaderUtils::isTouchMenuGesture(renderer, mappedInput);
+    const auto autoZoneAction = ReaderUtils::detectTouchZoneAction(
+        renderer, mappedInput, epub && ReaderUtils::isRtlBookLanguage(epub->getLanguage()));
+    const bool touchStopsAutoTurn =
+        ReaderUtils::isTouchMenuGesture(renderer, mappedInput) || autoZoneAction != touchzone::Action::NoAction;
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasReleased(MappedInputManager::Button::Back) || touchStopsAutoTurn) {
       automaticPageTurnActive = false;
+      if (autoZoneAction != touchzone::Action::NoAction && autoZoneAction != touchzone::Action::NextPage &&
+          autoZoneAction != touchzone::Action::PrevPage && handleTouchZoneAction(autoZoneAction)) {
+        return;
+      }
       if (touchStopsAutoTurn) haptic_feedback::touchAction();
       requestUpdate();
       return;
@@ -1108,6 +1164,15 @@ void EpubReaderActivity::loop() {
         haptic_feedback::touchAction();
         return;
       }
+    }
+  }
+
+  if (!atEndOfBook) {
+    const auto zoneAction = ReaderUtils::detectTouchZoneAction(
+        renderer, mappedInput, epub && ReaderUtils::isRtlBookLanguage(epub->getLanguage()));
+    if (zoneAction != touchzone::Action::NextPage && zoneAction != touchzone::Action::PrevPage &&
+        handleTouchZoneAction(zoneAction)) {
+      return;
     }
   }
 
@@ -1312,6 +1377,63 @@ void EpubReaderActivity::applyProgressChangeLocked(const ProgressChangeResult& s
   requestUpdate();
 }
 
+void EpubReaderActivity::openChapterSelection() { openChapterSelection(false, false); }
+
+void EpubReaderActivity::openChapterSelection(const bool reopenMenuOnCancel, const bool contentsSheet) {
+  if (!epub) return;
+  const int spineIdx = currentSpineIndex;
+  ContentsPosition origin;
+  // Release the section while the chapter list is up (mirrors the
+  // TEXT_SETTINGS path): picking a chapter resets it anyway, and its
+  // tens-of-KB footprint is the difference between the chapter list
+  // holding its CJK glyph arena (RAM-only repaints) and re-reading
+  // glyphs from SD on every row step. Cancel restores via the same
+  // cached-position rebuild TEXT_SETTINGS uses.
+  {
+    RenderLock lock;
+    origin = {currentSpineIndex, static_cast<uint32_t>(chapterPosition().pageIndex),
+              currentPageVisibleOffset.value_or(UINT32_MAX)};
+    rememberReflowTarget();
+    resetSection();
+  }
+  auto chapters = makeUniqueNoThrow<EpubReaderChapterSelectionActivity>(renderer, mappedInput, epub, spineIdx);
+  if (!chapters) {
+    LOG_ERR("ERS", "OOM: chapter list");
+    requestUpdate();
+    return;
+  }
+  startActivityForResult(
+      std::move(chapters), [this, origin, reopenMenuOnCancel, contentsSheet](const ActivityResult& result) {
+        if (result.isCancelled) {
+          if (reopenMenuOnCancel) {
+            if (contentsSheet) {
+              RenderLock lock;
+              overlay = Overlay::Text;
+              textSheetTab = 2;
+              textSheetView = readertext::SheetView::Controls;
+              toolbarUi->begin();
+              requestUpdate();
+            } else {
+              openReaderMenu();
+            }
+          } else {
+            requestUpdate();
+          }
+          return;
+        }
+        const auto& chapterResult = std::get<ChapterResult>(result.data);
+        RenderLock lock;
+        rememberContentsPosition(origin);
+        clearDeferredReposition();
+        bookOrbitLayoutReposition = false;
+        currentSpineIndex = chapterResult.spineIndex;
+        pendingAnchor = chapterResult.anchor;
+        nextPageNumber = 0;
+        resetSection();
+        requestUpdate();
+      });
+}
+
 void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action, const bool contentsSheet) {
   releasePageReuse();
   auto progressChangeResultHandler = [this](const ActivityResult& result) {
@@ -1373,55 +1495,9 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       });
       break;
     }
-    case EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER: {
-      const int spineIdx = currentSpineIndex;
-      ContentsPosition origin;
-      // Release the section while the chapter list is up (mirrors the
-      // TEXT_SETTINGS path): picking a chapter resets it anyway, and its
-      // tens-of-KB footprint is the difference between the chapter list
-      // holding its CJK glyph arena (RAM-only repaints) and re-reading
-      // glyphs from SD on every row step. Cancel restores via the same
-      // cached-position rebuild TEXT_SETTINGS uses.
-      {
-        RenderLock lock;
-        origin = {currentSpineIndex, static_cast<uint32_t>(chapterPosition().pageIndex),
-                  currentPageVisibleOffset.value_or(UINT32_MAX)};
-        rememberReflowTarget();
-        resetSection();
-      }
-      auto chapters = makeUniqueNoThrow<EpubReaderChapterSelectionActivity>(renderer, mappedInput, epub, spineIdx);
-      if (!chapters) {
-        LOG_ERR("ERS", "OOM: chapter list");
-        requestUpdate();
-        break;
-      }
-      startActivityForResult(std::move(chapters), [this, origin, contentsSheet](const ActivityResult& result) {
-        if (result.isCancelled) {
-          if (contentsSheet) {
-            RenderLock lock;
-            overlay = Overlay::Text;
-            textSheetTab = 2;
-            textSheetView = readertext::SheetView::Controls;
-            toolbarUi->begin();
-            requestUpdate();
-          } else {
-            openReaderMenu();
-          }
-          return;
-        }
-        const auto& chapterResult = std::get<ChapterResult>(result.data);
-        RenderLock lock;
-        rememberContentsPosition(origin);
-        clearDeferredReposition();
-        bookOrbitLayoutReposition = false;
-        currentSpineIndex = chapterResult.spineIndex;
-        pendingAnchor = chapterResult.anchor;
-        nextPageNumber = 0;
-        resetSection();
-        requestUpdate();
-      });
+    case EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER:
+      openChapterSelection(true, contentsSheet);
       break;
-    }
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES: {
       openFootnoteSelect(true);
       break;

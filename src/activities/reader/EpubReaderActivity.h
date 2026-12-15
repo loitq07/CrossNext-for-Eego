@@ -264,12 +264,15 @@ class EpubReaderActivity final : public ReaderActivity {
   void openFootnoteSelect(bool reopenMenuOnCancel);
   void openLinkPopup(const std::string& href, const PageLink* link = nullptr, const char* label = nullptr);
   void jumpToHrefWithReturn(const std::string& href);
+  void openChapterSelection() override;
+  void openChapterSelection(bool reopenMenuOnCancel, bool contentsSheet = false);
   void openDictionaryWordSelect();
   void startClipSelection(int initialX = -1, int initialY = -1,
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip,
                           size_t editingIndex = SIZE_MAX);
   void openClippingActions(size_t index);
   bool handleReaderTouchActions();
+  bool handleTouchZoneAction(touchzone::Action action) override;
   int clippingAtPoint(const Page& page, int x, int y) const;
   void openClippings();
   void applyProgressChange(const ProgressChangeResult& progress);

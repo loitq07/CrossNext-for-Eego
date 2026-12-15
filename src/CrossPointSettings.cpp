@@ -163,6 +163,11 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["homeButtonTapAction"] = uint8_t(HomeButtonAction::Home);
   doc["pluginHubPromptHidden"] = pluginHubPromptHidden;
   doc["perBookTextSettings"] = perBookTextSettings;
+  doc["touchZoneEnabled"] = touchZoneEnabled;
+  {
+    auto zones = doc["touchZones"].to<JsonArray>();
+    for (uint8_t z : touchZones) zones.add(z);
+  }
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -370,6 +375,17 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
       previousPageGesture = pageTurnGesture;
       needsResave = true;
     }
+  }
+
+  touchZoneEnabled = (doc["touchZoneEnabled"] | uint8_t(0)) ? 1 : 0;
+  if (doc["touchZones"].is<JsonArrayConst>() && doc["touchZones"].size() == touchzone::kZoneCount) {
+    for (int i = 0; i < touchzone::kZoneCount; ++i) {
+      const auto val = doc["touchZones"][i];
+      touchZones[i] = val.is<uint8_t>() ? touchzone::normalizeAction(val.as<uint8_t>())
+                                        : uint8_t(touchzone::Action::NoAction);
+    }
+  } else {
+    touchzone::applyPreset(touchZones, touchzone::Preset::Default);
   }
 
   if (doc["sleepTimeoutMinutes"].isNull() && !doc["sleepTimeout"].isNull()) {

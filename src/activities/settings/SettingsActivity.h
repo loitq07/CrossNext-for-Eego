@@ -44,6 +44,7 @@ enum class SettingAction {
   LibraryFormats,
   Manga,
   Profiles,
+  TouchZone,
 };
 
 struct SettingInfo {

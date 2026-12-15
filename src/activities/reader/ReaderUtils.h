@@ -14,6 +14,7 @@
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "activities/ActivityManager.h"
+#include "apps_local/readertext/TouchZone.h"
 
 namespace ReaderUtils {
 
@@ -92,6 +93,23 @@ struct TouchPageTurn {
   unsigned long heldMs;
 };
 
+inline touchzone::Action detectTouchZoneAction(const GfxRenderer& renderer, const MappedInputManager& input,
+                                                const bool rtlBook = false, const bool invertDirection = false) {
+  if (!SETTINGS.touchReaderControls || !SETTINGS.touchZoneEnabled || !input.hasTouch()) {
+    return touchzone::Action::NoAction;
+  }
+  if (input.wasSwipe() != MappedInputManager::SwipeDir::None) {
+    return touchzone::Action::NoAction;
+  }
+  int x = 0;
+  int y = 0;
+  if (!input.wasScreenTapped(x, y)) {
+    return touchzone::Action::NoAction;
+  }
+  return touchzone::actionAtPoint(SETTINGS.touchZones, x, y, renderer.getScreenWidth(), renderer.getScreenHeight(),
+                                  rtlBook != invertDirection);
+}
+
 inline TouchPageTurn detectTouchPageTurn(const GfxRenderer& renderer, const MappedInputManager& input,
                                          const bool rtlBook = false, const bool invertDirection = false) {
   TouchPageTurn result{false, false, 0};
@@ -108,6 +126,16 @@ inline TouchPageTurn detectTouchPageTurn(const GfxRenderer& renderer, const Mapp
     result.prev = dir == (rtlBook != invertDirection ? MappedInputManager::SwipeDir::Left
                                                      : MappedInputManager::SwipeDir::Right) &&
                   gestureAllowsSwipe(SETTINGS.previousPageGesture);
+    return result;
+  }
+
+  if (SETTINGS.touchZoneEnabled) {
+    const auto action = detectTouchZoneAction(renderer, input, rtlBook, invertDirection);
+    result.next = action == touchzone::Action::NextPage;
+    result.prev = action == touchzone::Action::PrevPage;
+    if (result.next || result.prev) {
+      result.heldMs = gpio.lastTouchHeldMs();
+    }
     return result;
   }
 
