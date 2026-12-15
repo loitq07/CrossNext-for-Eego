@@ -57,5 +57,14 @@ int main() {
     assert(zones[i] == static_cast<uint8_t>(Action::NoAction));
   }
 
+  // TapAnywhere sets all 9 zones to NextPage (Kobalt-style tap anywhere + swipe back).
+  applyPreset(zones, Preset::TapAnywhere);
+  for (int i = 0; i < kZoneCount; ++i) {
+    assert(zones[i] == static_cast<uint8_t>(Action::NextPage));
+  }
+  assert(actionAtPoint(zones, 10, 10, 480, 800) == Action::NextPage);
+  assert(actionAtPoint(zones, 240, 400, 480, 800) == Action::NextPage);
+  assert(actionAtPoint(zones, 470, 790, 480, 800) == Action::NextPage);
+
   std::puts("Touch Zone 3x3 grid, presets, inversion, and bounds checks passed");
 }

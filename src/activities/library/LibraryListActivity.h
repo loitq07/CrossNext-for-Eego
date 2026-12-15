@@ -83,10 +83,11 @@ class LibraryListActivity final : public UiTabListActivity {
   void buildFilterRows(UiScreen& screen);
   void showCategories();
   void chooseFacet(int row);
-  bool resultMapped() const { return filtering() || libraryui::resultMapRequired(preferences()); }
+  bool resultMapped() const;
   void openCollections(const std::string& book = {});
   void openSortPicker();
   void openFilterMenu();
+  void openHiddenBooks();
   void openFacetPicker(library::Facet facet);
   bool filtering() const { return !query.empty() || facetFilter.active(); }
   uint16_t facetOrdinal(int row) const;
@@ -95,7 +96,7 @@ class LibraryListActivity final : public UiTabListActivity {
   void closeIndex();
   bool openIndexForBrowsing();
   uint16_t facetCount = 0;
-  enum class PendingMenu : int8_t { None = -1, Settings, Rebuild };
+  enum class PendingMenu : int8_t { None = -1, Settings, Hidden, Rebuild };
   PendingMenu pendingFilterMenu = PendingMenu::None;
   char filterStatus[128]{};
   library::Facet facetKind = library::Facet::Author;

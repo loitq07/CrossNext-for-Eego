@@ -178,6 +178,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   props.topIndex = 0;
   props.selectedIndex = static_cast<int16_t>(model.selected < 0 ? -1 : std::min(model.count - 1, model.selected));
   props.action = choosing ? ActionToggleShown : ActionOpen;
+  props.inputMask = choosing ? fui::InputTouch : (fui::InputTouch | fui::InputLongPress);
   props.labelText.maxLines = 1;
   props.labelText.bold = false;
   props.toggleCheckbox = true;

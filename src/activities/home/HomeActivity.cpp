@@ -27,6 +27,7 @@
 #include "../../apps_local/home/CoverSceneCache.h"
 #include "../../apps_local/home/HomeShelfOrder.h"
 #include "../../apps_local/home/ShelfCatalogCache.h"
+#include "../../apps_local/library/HiddenBooks.h"
 #include "../../apps_local/library/LibraryControls.h"
 #include "../../apps_local/library/LibraryLoadingNotice.h"
 #include "../../apps_local/reading/ReadingStatsActivity.h"
@@ -50,7 +51,7 @@
 namespace {
 homeui::ShelfCatalogCache shelfCatalog;
 bool availableRecent(const RecentBook& book) {
-  if (content::hiddenContent(book.path)) return false;
+  if (content::hiddenContent(book.path) || HIDDEN_BOOKS.isHidden(book.path)) return false;
   if (shelfCatalog.matches(library::libraryContentRevision(), homecover::sceneRevision(),
                            SETTINGS.libraryUseMetadata != 0, 0) &&
       shelfCatalog.contains(book.path))
@@ -98,6 +99,7 @@ void HomeActivity::loadRecentBooks(int maxBooks) {
           std::string path;
           if (!index.readPath(record, path)) continue;
           if (!libraryui::acceptsFormat(path, SETTINGS.libraryFileTypes)) continue;
+          if (HIDDEN_BOOKS.isHidden(path)) continue;
           RecentBook book;
           book.path = std::move(path);
           if (!index.readTitle(record, book.title) && !index.readName(record, book.title)) continue;
@@ -151,8 +153,10 @@ void HomeActivity::loadShelfPage() {
     return;
   }
   const bool dirty = library::isLibraryIndexDirty();
-  bool catalogReady = !dirty && shelfCatalog.matches(library::libraryContentRevision(), homecover::sceneRevision(),
-                                                     SETTINGS.libraryUseMetadata != 0, shelfLimit);
+  const bool hideBooks = !HIDDEN_BOOKS.empty();
+  bool catalogReady = !dirty && !hideBooks &&
+                      shelfCatalog.matches(library::libraryContentRevision(), homecover::sceneRevision(),
+                                           SETTINGS.libraryUseMetadata != 0, shelfLimit);
   const bool catalogHit = catalogReady;
   bool opened = false;
   if (!catalogReady) {
@@ -173,8 +177,9 @@ void HomeActivity::loadShelfPage() {
       if (library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0)) cardChecked = true;
       opened = reader->index.open(library::libraryIndexPath());
     }
-    if (opened && shelfCatalog.begin(library::libraryContentRevision(), homecover::sceneRevision(),
-                                     SETTINGS.libraryUseMetadata != 0, shelfLimit)) {
+    if (!hideBooks && opened &&
+        shelfCatalog.begin(library::libraryContentRevision(), homecover::sceneRevision(),
+                           SETTINGS.libraryUseMetadata != 0, shelfLimit)) {
       bool complete = true;
       for (uint16_t row = 0; row < reader->index.bookCount() && row < shelfLimit; ++row) {
         const auto ordinal = reader->index.ordinalForRow(library::SortOrder::DateAddedDesc, row);
@@ -214,6 +219,10 @@ void HomeActivity::loadShelfPage() {
       std::string name;
       if (!reader->index.readName(reader->record, name) || !libraryui::acceptsFormat(name, SETTINGS.libraryFileTypes))
         continue;
+      if (hideBooks) {
+        std::string fullPath;
+        if (!reader->index.readPath(reader->record, fullPath) || HIDDEN_BOOKS.isHidden(fullPath)) continue;
+      }
       reader->order.add(homeui::ShelfSource::Index, ordinal, hash);
     }
   }
@@ -279,6 +288,7 @@ void HomeActivity::fillCoverGridFromLibrary() {
         !index.readPath(record, book.path))
       continue;
     if (!libraryui::acceptsFormat(book.path, SETTINGS.libraryFileTypes)) continue;
+    if (HIDDEN_BOOKS.isHidden(book.path)) continue;
     if (std::any_of(recentBooks.begin(), recentBooks.end(),
                     [&](const RecentBook& existing) { return existing.path == book.path; }) ||
         RecentBooksStore::isMissing(book))
@@ -923,7 +933,7 @@ void HomeActivity::runIdleWork() {
     return;
   }
   const auto& path = books[libraryWarmIndex.load()].path;
-  if (!FsHelpers::hasEpubExtension(path) && !FsHelpers::hasXtcExtension(path)) {
+  if (HIDDEN_BOOKS.isHidden(path) || (!FsHelpers::hasEpubExtension(path) && !FsHelpers::hasXtcExtension(path))) {
     advance();
     return;
   }
@@ -1114,9 +1124,10 @@ void HomeActivity::showBookOptions(const RecentBook& book) {
   const char* OPTIONS[] = {
       tr(STR_OPEN),
       read ? tr(STR_MARK_AS_UNREAD) : tr(STR_MARK_AS_READ),
+      tr(STR_HIDE),
       tr(STR_DELETE)
   };
-  optionPopup.show(tr(STR_BOOK), book.title.c_str(), OPTIONS, 3, 0,
+  optionPopup.show(tr(STR_BOOK), book.title.c_str(), OPTIONS, 4, 0,
                    [this, book, read](const int choice) {
                      if (choice == 0) {
                        onSelectBook(book.path);
@@ -1125,6 +1136,14 @@ void HomeActivity::showBookOptions(const RecentBook& book) {
                        reloadHomeBooks();
                        requestUpdate();
                      } else if (choice == 2) {
+                       HIDDEN_BOOKS.setHidden(book.path, true, false);
+                       if (APP_STATE.openEpubPath == book.path) {
+                         APP_STATE.openEpubPath.clear();
+                         APP_STATE.saveToFile();
+                       }
+                       reloadHomeBooks();
+                       requestUpdate();
+                     } else if (choice == 3) {
                        promptDeleteBook(book.path, book.title);
                      }
                    });
@@ -1143,6 +1162,7 @@ void HomeActivity::promptDeleteBook(const std::string& path, const std::string& 
     if (!result.isCancelled) {
       LOG_DBG("HOME", "Deleting %s", path.c_str());
       removeBookFile(path);
+      HIDDEN_BOOKS.removePath(path);
       RECENT_BOOKS.removeByPath(path);
       RECENT_BOOKS.saveToFile();
       if (APP_STATE.openEpubPath == path) {

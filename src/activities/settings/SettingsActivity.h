@@ -42,6 +42,7 @@ enum class SettingAction {
   WhatsNew,
   RebuildLibrary,
   LibraryFormats,
+  HiddenBooks,
   Manga,
   Profiles,
   TouchZone,

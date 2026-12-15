@@ -30,10 +30,11 @@ enum class Action : uint8_t {
 
 enum class Preset : uint8_t {
   Default = 0,
-  OneHandLeft = 1,
-  OneHandRight = 2,
-  TopBottom = 3,
-  ClearAll = 4,
+  TapAnywhere = 1,
+  OneHandLeft = 2,
+  OneHandRight = 3,
+  TopBottom = 4,
+  ClearAll = 5,
   Count
 };
 
@@ -56,6 +57,7 @@ static_assert(sizeof(ACTION_LABELS) / sizeof(ACTION_LABELS[0]) == static_cast<si
 
 inline constexpr StrId PRESET_LABELS[] = {
     StrId::STR_TOUCH_ZONE_PRESET_DEFAULT,
+    StrId::STR_TOUCH_ZONE_PRESET_TAP_ANYWHERE,
     StrId::STR_TOUCH_ZONE_PRESET_LEFT,
     StrId::STR_TOUCH_ZONE_PRESET_RIGHT,
     StrId::STR_TOUCH_ZONE_PRESET_TOP_BOTTOM,
@@ -85,6 +87,9 @@ constexpr void applyPreset(uint8_t (&zones)[kZoneCount], const Preset preset) {
   constexpr uint8_t kPrev = static_cast<uint8_t>(Action::PrevPage);
   constexpr uint8_t kMenu = static_cast<uint8_t>(Action::ReaderMenu);
   switch (preset) {
+    case Preset::TapAnywhere:
+      set(kNext, kNext, kNext, kNext, kNext, kNext, kNext, kNext, kNext);
+      break;
     case Preset::OneHandLeft:
       set(kPrev, kNone, kNone, kMenu, kNone, kNone, kNext, kNone, kNone);
       break;

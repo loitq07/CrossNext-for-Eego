@@ -16,6 +16,7 @@
 
 #include "CollectionActions.h"
 #include "CollectionScreens.h"
+#include "HiddenBooks.h"
 #include "LibraryEntryBackdrop.h"
 #include "LibraryFinishedBooks.h"
 #include "LibraryLoadingNotice.h"
@@ -284,8 +285,12 @@ bool CollectionsActivity::loadBooks() {
     fail();
     return false;
   }
-  for (unsigned n = 0; n < selection_.size(); ++n)
-    if (selection_.selected(n)) reinterpret_cast<uint32_t*>(rows_.get())[bookCount_++] = n;
+  const bool hideBooks = !HIDDEN_BOOKS.empty();
+  for (unsigned n = 0; n < selection_.size(); ++n) {
+    if (!selection_.selected(n)) continue;
+    if (hideBooks && (!selection_.path(n, path_) || HIDDEN_BOOKS.isHidden(path_))) continue;
+    reinterpret_cast<uint32_t*>(rows_.get())[bookCount_++] = n;
+  }
   store_.updateCount(id, bookCount_);
   collection_ = id;
   collectionName_ = nameFor(id);
@@ -673,9 +678,12 @@ void CollectionsActivity::bookOptions(unsigned row) {
     fail();
     return;
   }
+  const bool isFinished = collection_ == collections::Finished;
   const char* labels[] = {tr(STR_OPEN), favorite ? tr(STR_BOOK_UNFAVORITE) : tr(STR_BOOK_FAVORITE),
-                          tr(STR_COLLECTION_ADD), tr(STR_COLLECTION_MOVE), tr(STR_COLLECTION_REMOVE)};
-  popup_.show(tr(STR_COLLECTIONS), labels, collection_ == collections::Finished ? 3 : 5, -1,
+                          tr(STR_COLLECTION_ADD), tr(STR_HIDE), tr(STR_COLLECTION_MOVE), tr(STR_COLLECTION_REMOVE)};
+  const char* finishedLabels[] = {tr(STR_OPEN), favorite ? tr(STR_BOOK_UNFAVORITE) : tr(STR_BOOK_FAVORITE),
+                                  tr(STR_COLLECTION_ADD), tr(STR_HIDE)};
+  popup_.show(tr(STR_COLLECTIONS), isFinished ? finishedLabels : labels, isFinished ? 4 : 6, -1,
               [this, path, favorite](int option) {
                 RenderLock lock(*this);
                 switch (option) {
@@ -693,9 +701,13 @@ void CollectionsActivity::bookOptions(unsigned row) {
                     chooseDestination(path, Transfer::Add);
                     break;
                   case 3:
+                    HIDDEN_BOOKS.setHidden(path, true, false);
+                    books(collection_);
+                    break;
+                  case 4:
                     chooseDestination(path, Transfer::Move);
                     break;
-                  case 4: {
+                  case 5: {
                     auto edit = makeUniqueNoThrow<collections::Selection>();
                     if (!edit || !edit->open(collection_, true) || !edit->set(path.c_str(), false) || !edit->save() ||
                         !store_.updateCount(collection_, edit->count()))

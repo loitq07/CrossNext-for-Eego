@@ -26,6 +26,7 @@
 #include "apps_local/home/HomeMenuIntegration.h"
 #include "apps_local/library/CollectionFolder.h"
 #include "apps_local/library/CollectionsActivity.h"
+#include "apps_local/library/HiddenBooks.h"
 #include "apps_local/ui/PixelMenuTheme.h"
 #include "apps_local/ui/ToyboxFonts.h"
 #include "components/UITheme.h"
@@ -145,6 +146,13 @@ void FileBrowserActivity::loadFiles(HalFile* directory) {
     if (isDirectory && foldervisibility::hidden(basepath.c_str(), fileNameBuffer.get(), SETTINGS.showHiddenFiles,
                                                 rowNameBuf, sizeof(rowNameBuf)))
       continue;
+    if (mode == Mode::Books && !SETTINGS.showHiddenFiles && !HIDDEN_BOOKS.empty()) {
+      const int n = snprintf(rowNameBuf, sizeof(rowNameBuf), "%s%s%s", basepath.c_str(),
+                             basepath == "/" ? "" : "/", fileNameBuffer.get());
+      if (n > 0 && static_cast<size_t>(n) < sizeof(rowNameBuf) && HIDDEN_BOOKS.isHidden(rowNameBuf)) {
+        continue;
+      }
+    }
     if (isDirectory) {
       files.emplace_back(std::string(fileNameBuffer.get()) + "/");
     } else {
@@ -193,6 +201,12 @@ void FileBrowserActivity::provideRow(void* ctx, const uint16_t index, fui::ListI
   formatFileExtension(entry, self->rowExtBuf, sizeof(self->rowExtBuf));
   if (self->rowExtBuf[0] != '\0') {
     item.value = self->rowExtBuf + 1;
+  } else if (self->mode == Mode::Books && SETTINGS.showHiddenFiles && !entry.empty() && entry.back() == '/') {
+    const int n = snprintf(self->rowExtBuf, sizeof(self->rowExtBuf), "%s%s%.*s", self->basepath.c_str(),
+                           self->basepath == "/" ? "" : "/", static_cast<int>(entry.size() - 1), entry.c_str());
+    if (n > 0 && static_cast<size_t>(n) < sizeof(self->rowExtBuf) && HIDDEN_BOOKS.isHidden(self->rowExtBuf)) {
+      item.value = tr(STR_HIDDEN_LABEL);
+    }
   }
   item.icon = listIconFor(UITheme::getFileIcon(entry), 32);
   if (chrome::lightHeader) {
@@ -427,23 +441,31 @@ void FileBrowserActivity::showEntryActions() {
     failed();
     return;
   }
-  const char* fileOptions[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_RENAME),
-                               favorite ? tr(STR_BOOK_UNFAVORITE) : tr(STR_BOOK_FAVORITE), tr(STR_COLLECTION_ADD)};
+  const bool bookHidden = !isDirectory && HIDDEN_BOOKS.isDirectlyHidden(fullPath, false);
+  const char* fileOptions[] = {tr(STR_OPEN),
+                               tr(STR_DELETE),
+                               tr(STR_RENAME),
+                               bookHidden ? tr(STR_SHOW) : tr(STR_HIDE),
+                               favorite ? tr(STR_BOOK_UNFAVORITE) : tr(STR_BOOK_FAVORITE),
+                               tr(STR_COLLECTION_ADD)};
   const bool canHide =
       isDirectory && !foldervisibility::defaultHidden(basepath.c_str(), std::strrchr(fullPath.c_str(), '/') + 1);
-  bool folderHidden = false;
+  bool profileFolderHidden = false;
+  bool legacyFolderHidden = false;
   if (canHide) {
     RenderLock lock(*this);
-    folderHidden = foldervisibility::marked(fullPath.c_str(), rowNameBuf, sizeof(rowNameBuf));
+    profileFolderHidden = HIDDEN_BOOKS.isDirectlyHidden(fullPath, true);
+    legacyFolderHidden = foldervisibility::marked(fullPath.c_str(), rowNameBuf, sizeof(rowNameBuf));
   }
+  const bool folderHidden = profileFolderHidden || legacyFolderHidden;
   const char* folderOptions[] = {tr(STR_OPEN), tr(STR_DELETE), tr(STR_COLLECTION_FROM_FOLDER),
                                  folderHidden ? tr(STR_SHOW) : tr(STR_HIDE)};
   optionPopup.show(
       tr(STR_FILENAME), isDirectory ? folderOptions : fileOptions,
       isDirectory ? (canHide ? 4 : 3)
-      : isBook    ? 5
-                  : 3,
-      -1, [this, fullPath, isDirectory, favorite, folderHidden, failed](int choice) {
+      : isBook    ? 6
+                  : 4,
+      -1, [this, fullPath, isDirectory, favorite, bookHidden, profileFolderHidden, legacyFolderHidden, folderHidden, failed](int choice) {
         if (choice == 0) {
           activateSelected();
           return;
@@ -458,7 +480,14 @@ void FileBrowserActivity::showEntryActions() {
         }
         RenderLock lock(*this);
         if (isDirectory && choice == 3) {
-          if (!foldervisibility::setMarked(fullPath.c_str(), !folderHidden, rowNameBuf, sizeof(rowNameBuf))) {
+          bool ok = true;
+          if (!folderHidden) {
+            ok = HIDDEN_BOOKS.setHidden(fullPath, true, true);
+          } else {
+            if (profileFolderHidden) ok &= HIDDEN_BOOKS.setHidden(fullPath, false, true);
+            if (legacyFolderHidden) ok &= foldervisibility::setMarked(fullPath.c_str(), false, rowNameBuf, sizeof(rowNameBuf));
+          }
+          if (!ok) {
             const char* confirm[] = {tr(STR_CONFIRM)};
             optionPopup.showMessage(tr(STR_FILENAME), tr(STR_SDK_SETTINGS_SAVE_FAILED), confirm, 1, -1, [](int) {});
           } else {
@@ -470,6 +499,22 @@ void FileBrowserActivity::showEntryActions() {
           return;
         }
         if (!isDirectory && choice == 3) {
+          if (!HIDDEN_BOOKS.setHidden(fullPath, !bookHidden, false)) {
+            const char* confirm[] = {tr(STR_CONFIRM)};
+            optionPopup.showMessage(tr(STR_FILENAME), tr(STR_SDK_SETTINGS_SAVE_FAILED), confirm, 1, -1, [](int) {});
+          } else {
+            if (!bookHidden && APP_STATE.openEpubPath == fullPath) {
+              APP_STATE.openEpubPath.clear();
+              APP_STATE.saveToFile();
+            }
+            loadFiles();
+            nav.selected = files.empty() ? 0 : std::min<int>(nav.selected, listCount() - 1);
+            nav.follow(listCount());
+          }
+          requestUpdate();
+          return;
+        }
+        if (!isDirectory && choice == 4) {
           if (!collections::setFavorite(fullPath.c_str(), !favorite)) {
             LOG_ERR("FILE", "Favorite save failed");
             failed();
@@ -508,6 +553,7 @@ void FileBrowserActivity::deleteSelected() {
       LOG_ERR("FileBrowser", "Failed to delete: %s", fullPath.c_str());
       return;
     }
+    HIDDEN_BOOKS.removePath(fullPath);
 
     LOG_DBG("FileBrowser", "Deleted successfully");
     {
@@ -598,6 +644,7 @@ void FileBrowserActivity::renameSelectedFile(const std::string& oldPath, const s
     rollBackStatePath(oldCachePath, newCachePath, cacheMoved);
     return;
   }
+  HIDDEN_BOOKS.renamePath(oldPath, newPath);
   RECENT_BOOKS.updatePath(oldPath, newPath, oldCachePath, newCachePath);
   if (APP_STATE.openEpubPath == oldPath) {
     APP_STATE.openEpubPath = newPath;

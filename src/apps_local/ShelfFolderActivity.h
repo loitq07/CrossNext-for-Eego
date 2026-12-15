@@ -12,6 +12,7 @@
 #include <memory>
 
 #include "../activities/Activity.h"
+#include "components/OptionPopup.h"
 #include "ui/SectionNavigation.h"
 #include "ui/ToyboxScreen.h"
 
@@ -52,6 +53,7 @@ class ShelfFolderActivity final : public Activity {
   // positions, so a list that moved under a mode switch looks exactly like one
   // that did not, until something opens.
   void setChoosing(bool on);
+  void showItemOptions(int row);
 
   // Show `page`. Every route that changes page goes through here
   // -- the two side keys, a horizontal swipe, a tap on a page mark -- so no two
@@ -99,6 +101,7 @@ class ShelfFolderActivity final : public Activity {
   bool choosing = false;
 
   toybox::Interactions interactions;
+  OptionPopup optionPopup;
   bool interactionsReady = false;
   bool saveAfterPresentation = true;
 };

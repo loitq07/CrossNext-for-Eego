@@ -92,6 +92,7 @@ inline freeink::ui::BitmapRef rowIcon(StrId name) {
     case StrId::STR_KEYBOARD_LAYOUTS:
       return Keyboard;
     case StrId::STR_SHOW_HIDDEN_FILES:
+    case StrId::STR_LIBRARY_HIDDEN_BOOKS:
       return FolderHidden;
     case StrId::STR_LIBRARY_USE_METADATA:
       return BookInfo;

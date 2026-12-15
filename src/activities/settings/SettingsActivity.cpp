@@ -43,6 +43,8 @@
 #endif
 #include "activities/plugins/PluginCatalogActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
+#include "apps_local/library/HiddenBooks.h"
+#include "apps_local/library/HiddenBooksActivity.h"
 #include "activities/util/TouchLockHint.h"
 #include "apps_local/bookorbit/BookOrbitSettingsActivity.h"
 #include "apps_local/bookprep/BookPreparationActivity.h"
@@ -394,8 +396,9 @@ void SettingsActivity::rebuildSettingsLists() {
     readerSettings.erase(it);
     break;
   }
-  // FORK: Library > Show files / Rebuild library (v1.4.x).
+  // FORK: Library > Show files / Hidden books / Rebuild library (v1.4.x).
   librarySettings.push_back(SettingInfo::Action(StrId::STR_LIBRARY_SHOW_FILES, SettingAction::LibraryFormats));
+  librarySettings.push_back(SettingInfo::Action(StrId::STR_LIBRARY_HIDDEN_BOOKS, SettingAction::HiddenBooks));
   librarySettings.push_back(SettingInfo::Action(StrId::STR_LIBRARY_REBUILD, SettingAction::RebuildLibrary));
   settingsListsReady = true;
   if (categoryHome) {
@@ -1074,6 +1077,14 @@ void SettingsActivity::toggleCurrentSetting() {
           LOG_ERR("SETTINGS", "OOM: presentation settings");
         break;
       }
+      case SettingAction::HiddenBooks: {
+        auto next = makeUniqueNoThrow<libraryui::HiddenBooksActivity>(renderer, mappedInput);
+        if (next)
+          startActivityForResult(std::move(next), resultHandler);
+        else
+          LOG_ERR("SETTINGS", "OOM: hidden books");
+        break;
+      }
       case SettingAction::Profiles: {
         auto next = makeUniqueNoThrow<ProfileManageActivity>(renderer, mappedInput);
         if (next)
@@ -1146,6 +1157,9 @@ std::string SettingsActivity::settingValueText(const SettingInfo& setting) {
     if (SETTINGS.libraryFileTypes & 8) summary += "MD ";
     if (!summary.empty() && summary.back() == ' ') summary.pop_back();
     return summary;
+  }
+  if (setting.action == SettingAction::HiddenBooks) {
+    return HIDDEN_BOOKS.empty() ? std::string(tr(STR_NONE_OPT)) : std::to_string(HIDDEN_BOOKS.size());
   }
   if (setting.action == SettingAction::HomeButton) return tr(STR_CONFIGURE);
   if (setting.action == SettingAction::TouchZone)

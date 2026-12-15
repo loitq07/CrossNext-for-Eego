@@ -97,8 +97,14 @@ void TouchZoneSettingsActivity::openPresetPicker() {
   constexpr int count = static_cast<int>(touchzone::Preset::Count);
   optionPopup.show(StrId::STR_TOUCH_ZONE_PRESETS, touchzone::PRESET_LABELS, count, 0, [this](const int choice) {
     if (choice >= 0 && choice < static_cast<int>(touchzone::Preset::Count)) {
-      touchzone::applyPreset(SETTINGS.touchZones, static_cast<touchzone::Preset>(choice));
+      const auto preset = static_cast<touchzone::Preset>(choice);
+      touchzone::applyPreset(SETTINGS.touchZones, preset);
       SETTINGS.touchZoneEnabled = 1;
+      if (preset == touchzone::Preset::TapAnywhere &&
+          SETTINGS.previousPageGesture != CrossPointSettings::TAP_AND_SWIPE &&
+          SETTINGS.previousPageGesture != CrossPointSettings::SWIPE_ONLY) {
+        SETTINGS.previousPageGesture = CrossPointSettings::TAP_AND_SWIPE;
+      }
       SETTINGS.saveToFile();
     }
     requestUpdate();

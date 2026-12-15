@@ -128,8 +128,43 @@ bool ShelfFolderActivity::showPage(const int page) {
   return true;
 }
 
+void ShelfFolderActivity::showItemOptions(const int row) {
+  const int item = itemAtRow(row);
+  if (item < 0) return;
+  const shelf::Folder& self = shelf::folders()[folder];
+  const char* title = shelf::label(self.items[item].title);
+  const char* options[] = {tr(STR_OPEN), tr(STR_HIDE), tr(STR_UI_SHOW_HIDE_06C236)};
+  optionPopup.show(shelf::label(self.title), title, options, 3, 0, [this, item](const int choice) {
+    if (choice == 0) {
+      shelf::openItem(folder, item, renderer, mappedInput);
+    } else if (choice == 1) {
+      shelf::setHidden(folder, item, true);
+      itemCount = rowsInList();
+      selected = shelfui::resumeRowFor(shelf::shownRowFor(folder, item), itemCount);
+      requestUpdate();
+    } else if (choice == 2) {
+      setChoosing(true);
+    }
+  });
+  requestUpdate();
+}
+
 void ShelfFolderActivity::loop() {
   namespace fui = freeink::ui;
+  if (optionPopup.isActive()) {
+    optionPopup.handleInput(mappedInput, [this] { requestUpdate(); });
+    return;
+  }
+  if (!choosing && mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, 1000)) {
+    RenderLock lock(RenderLock::Mode::Try);
+    if (!lock.ownsLock()) return;
+    if (buttonCursorVisible && itemAtRow(selected) >= 0) {
+      showItemOptions(selected);
+    } else {
+      setChoosing(true);
+    }
+    return;
+  }
   if (!navigation.capture(mappedInput, millis())) LOG_ERR("SHELF", "Navigation queue full");
   RenderLock lock(RenderLock::Mode::Try);
   if (!lock.ownsLock()) return;
@@ -159,7 +194,12 @@ void ShelfFolderActivity::loop() {
   fui::InputSnapshot input;
   int tapX = 0;
   int tapY = 0;
-  if (mappedInput.wasScreenTapped(tapX, tapY)) {
+  if (mappedInput.wasScreenLongPress(tapX, tapY)) {
+    input.touchReleased = true;
+    input.longPress = true;
+    input.touchX = static_cast<int16_t>(tapX);
+    input.touchY = static_cast<int16_t>(tapY);
+  } else if (mappedInput.wasScreenTapped(tapX, tapY)) {
     input.touchReleased = true;
     input.touchX = static_cast<int16_t>(tapX);
     input.touchY = static_cast<int16_t>(tapY);
@@ -177,6 +217,11 @@ void ShelfFolderActivity::loop() {
       return;
     }
     if (command.kind == Kind::Confirm) {
+      if (!choosing && itemCount == 0) {
+        navigation.clear();
+        setChoosing(true);
+        return;
+      }
       if (!buttonCursorVisible) continue;
       const int item = itemAtRow(selected);
       if (item >= 0) {
@@ -235,6 +280,10 @@ void ShelfFolderActivity::loop() {
   }
   if (event.action == shelfui::ActionOpen) {
     selected = event.value;
+    if (event.longPress) {
+      showItemOptions(event.value);
+      return;
+    }
     const int item = itemAtRow(selected);
     if (item >= 0) shelf::openItem(folder, item, renderer, mappedInput);
     return;
@@ -267,6 +316,7 @@ void ShelfFolderActivity::loop() {
 
 void ShelfFolderActivity::render(RenderLock&&) {
   namespace fui = freeink::ui;
+  if (optionPopup.processRender(renderer, mappedInput)) return;
 
   const shelf::Folder& self = shelf::folders()[folder];
 

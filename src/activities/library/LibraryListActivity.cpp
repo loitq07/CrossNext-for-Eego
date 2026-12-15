@@ -30,6 +30,8 @@
 #include "apps_local/home/CoverSceneCache.h"
 #include "apps_local/library/CollectionActions.h"
 #include "apps_local/library/CollectionsActivity.h"
+#include "apps_local/library/HiddenBooks.h"
+#include "apps_local/library/HiddenBooksActivity.h"
 #include "apps_local/library/LibraryEntryBackdrop.h"
 #include "apps_local/library/LibraryFinishedBooks.h"
 #include "apps_local/library/LibraryLoadingNotice.h"
@@ -139,7 +141,8 @@ void LibraryListActivity::onEnter() {
 int LibraryListActivity::entryBookCount() const {
   if (libraryReady()) return listCount();
   // SD-dependent filters publish their count after the existing idle preparation.
-  if (!(SETTINGS.libraryDisplay & libraryui::kFinished) || !query.empty() || facetFilter.active()) return -1;
+  if (!(SETTINGS.libraryDisplay & libraryui::kFinished) || !query.empty() || facetFilter.active() || !HIDDEN_BOOKS.empty())
+    return -1;
   const auto& books = RECENT_BOOKS.getBooks();
   const int limit = std::min<int>(books.size(), RecentBooksStore::MAX_RECENT_BOOKS);
   int count = 0;
@@ -432,7 +435,7 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
     return;
   }
 
-  enum class Action { Open, ToggleRead, RemoveRecent, Delete, Rebuild, Favorite, Collection };
+  enum class Action { Open, ToggleRead, RemoveRecent, Hide, Delete, Rebuild, Favorite, Collection };
   std::vector<std::string> options;
   std::vector<Action> actions;
   const auto add = [&](const char* label, const Action action) {
@@ -442,6 +445,7 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
   add(tr(STR_OPEN), Action::Open);
   add(read ? tr(STR_MARK_AS_UNREAD) : tr(STR_MARK_AS_READ), Action::ToggleRead);
   if (isStoreRow) add(tr(STR_REMOVE_FROM_RECENTS), Action::RemoveRecent);
+  add(tr(STR_HIDE), Action::Hide);
   add(tr(STR_DELETE), Action::Delete);
   add(tr(STR_LIBRARY_REBUILD), Action::Rebuild);
   add(favorite ? tr(STR_BOOK_UNFAVORITE) : tr(STR_BOOK_FAVORITE), Action::Favorite);
@@ -468,6 +472,29 @@ void LibraryListActivity::showRecentBookOptions(const int entry) {
                        case Action::RemoveRecent:
                          promptRemoveRecentBook(path, title);
                          break;
+                       case Action::Hide: {
+                         RenderLock lock(*this);
+                         HIDDEN_BOOKS.setHidden(path, true, false);
+                         if (APP_STATE.openEpubPath == path) {
+                           APP_STATE.openEpubPath.clear();
+                           APP_STATE.saveToFile();
+                         }
+                         resolvePinned();
+                         applyFilter();
+                         invalidateGrid();
+                         windowTop = -1;
+                         auto& nav = activeNav();
+                         const int count = listCount();
+                         if (count == 0) {
+                           nav.selected = 0;
+                         } else if (nav.selected > count) {
+                           nav.selected = count;
+                         }
+                         nav.followOnBuild = true;
+                         closeRouting();
+                         requestUpdate();
+                         break;
+                       }
                        case Action::Delete:
                          promptDeleteBookByPath(path, title);
                          break;
@@ -600,6 +627,7 @@ void LibraryListActivity::promptDeleteBookByPath(const std::string& path, const 
       if (!result.isCancelled) {
         LOG_DBG("LIB", "deleting %s", path.c_str());
         if (!removeBookFile(path)) LOG_ERR("LIB", "cannot delete %s", path.c_str());
+        HIDDEN_BOOKS.removePath(path);
         if (RECENT_BOOKS.removeByPath(path)) RECENT_BOOKS.saveToFile();
         if (APP_STATE.openEpubPath == path) {
           APP_STATE.openEpubPath.clear();
@@ -856,14 +884,50 @@ void LibraryListActivity::openSortPicker() { selectTab(activeTab(), true); }
 
 void LibraryListActivity::openFilterMenu() {
   app.clearTapFlash();
-  const char* names[] = {tr(STR_LIBRARY_SETTINGS), tr(STR_LIBRARY_REBUILD)};
-  optionPopup.show(tr(STR_LIBRARY_MENU), names, 2, -1, [this](int choice) {
+  std::string hiddenLabel = tr(STR_LIBRARY_HIDDEN_BOOKS);
+  if (!HIDDEN_BOOKS.empty()) {
+    hiddenLabel += " (" + std::to_string(HIDDEN_BOOKS.size()) + ")";
+  }
+  const char* names[] = {tr(STR_LIBRARY_SETTINGS), hiddenLabel.c_str(), tr(STR_LIBRARY_REBUILD)};
+  optionPopup.show(tr(STR_LIBRARY_MENU), names, 3, -1, [this](int choice) {
     if (choice == 0)
       pendingFilterMenu = PendingMenu::Settings;
     else if (choice == 1)
+      pendingFilterMenu = PendingMenu::Hidden;
+    else if (choice == 2)
       pendingFilterMenu = PendingMenu::Rebuild;
   });
   requestUpdate();
+}
+
+void LibraryListActivity::openHiddenBooks() {
+  RenderLock lock(*this);
+  auto child = makeUniqueNoThrow<libraryui::HiddenBooksActivity>(renderer, mappedInput);
+  if (!child) {
+    LOG_ERR("LIB", "OOM: hidden books");
+    return;
+  }
+  const uint32_t beforeRev = HIDDEN_BOOKS.revision();
+  closeRouting();
+  startActivityForResult(std::move(child), [this, beforeRev](const ActivityResult&) {
+    swallowHeldReleases();
+    if (HIDDEN_BOOKS.revision() != beforeRev) {
+      RenderLock lock(*this);
+      resolvePinned();
+      applyFilter();
+      invalidateGrid();
+      windowTop = -1;
+      auto& nav = activeNav();
+      const int count = listCount();
+      if (count == 0) {
+        nav.selected = 0;
+      } else if (nav.selected > count) {
+        nav.selected = count;
+      }
+      nav.followOnBuild = true;
+    }
+    requestUpdate();
+  });
 }
 
 uint16_t LibraryListActivity::facetOrdinal(int row) const {
@@ -1167,6 +1231,10 @@ void LibraryListActivity::restoreExpandedList() {
   requestUpdate();
 }
 
+bool LibraryListActivity::resultMapped() const {
+  return filtering() || libraryui::resultMapRequired(preferences()) || !HIDDEN_BOOKS.empty();
+}
+
 // One checked result slot per candidate, reused while paging. Hiding finished
 // books additionally builds a temporary completion lookup from the journal.
 void LibraryListActivity::applyFilter() {
@@ -1218,9 +1286,10 @@ void LibraryListActivity::applyFilter() {
     }
     if (finished->empty()) finished.reset();
   }
+  const bool hideBooks = !HIDDEN_BOOKS.empty();
   HalMemory::PsramBuffer folders;
   const size_t folderCount = index.header().folderCount;
-  if (finished && !isRecentSort(sortOrder)) {
+  if ((finished || hideBooks) && !isRecentSort(sortOrder)) {
     if (folderCount > library::CLIX_MAX_RECORDS ||
         !(folders = HalMemory::allocatePsram(folderCount * sizeof(uint32_t))) ||
         !index.readFolderOffsets(reinterpret_cast<uint32_t*>(folders.get()), folderCount, [] { delay(1); })) {
@@ -1241,19 +1310,22 @@ void LibraryListActivity::applyFilter() {
       return;
     }
     if (!libraryui::acceptsFormat(author, SETTINGS.libraryFileTypes)) return;
-    if (finished) {
-      bool complete = false;
+    if (finished || hideBooks) {
       if (!index.readFolder(record.folderId, reinterpret_cast<const uint32_t*>(folders.get()), folderCount, path)) {
         filterFailed = true;
         return;
       }
       if (path.empty() || path.back() != '/') path.push_back('/');
       path += author;
-      if (!finished->contains(path, complete)) {
-        filterFailed = true;
-        return;
+      if (hideBooks && HIDDEN_BOOKS.isHidden(path)) return;
+      if (finished) {
+        bool complete = false;
+        if (!finished->contains(path, complete)) {
+          filterFailed = true;
+          return;
+        }
+        if (complete) return;
       }
-      if (complete) return;
     }
     if (!facetFilter.matches(index, record, author)) {
       filterFailed |= index.ioFailed();
@@ -1278,6 +1350,7 @@ void LibraryListActivity::applyFilter() {
       }
       const auto& book = books[at];
       if (!libraryui::acceptsFormat(book.path, SETTINGS.libraryFileTypes)) continue;
+      if (hideBooks && HIDDEN_BOOKS.isHidden(book.path)) continue;
       if (finished) {
         bool complete = false;
         if (!finished->contains(book.path, complete)) {
@@ -1685,6 +1758,9 @@ bool LibraryListActivity::handleCustomInput() {
     switch (action) {
       case PendingMenu::Settings:
         showPreferences();
+        break;
+      case PendingMenu::Hidden:
+        openHiddenBooks();
         break;
       case PendingMenu::Rebuild:
         promptRebuildIndex();
@@ -2190,7 +2266,7 @@ void LibraryListActivity::buildHeader(UiScreen& screen) {
   libraryui::header(screen, pixelHeader, pixelTitle, libraryReady() && !degraded && view == View::Books,
                     fui::bitmapFromIcon(icon_search_32), fui::bitmapFromIcon(icon_refresh_cw_32), ACTION_SEARCH,
                     ACTION_REBUILD, libraryReady() && view == View::Books && isRecentSort(sortOrder) ? ACTION_VIEW : 0,
-                    gridView(), 0);
+                    gridView(), libraryReady() && view == View::Books ? ACTION_VIEW : 0);
 }
 
 void LibraryListActivity::buildScreen(UiScreen& screen) {
