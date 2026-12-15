@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Màn hình ngủ Đồng hồ chấm";
-    rowSubtitles_[0] = "Cài đặt → Hiển thị → Màn hình ngủ → Đồng hồ chấm: giờ, ngày, pin, nhiệt độ và độ ẩm";
+    rowLabels_[0] = "1. Chọn font thẻ nhớ cho giao diện UI";
+    rowSubtitles_[0] = "Font tải về ở /fonts/ chọn được làm Font giao diện và font từng mục trong Cài đặt";
 
-    rowLabels_[1] = "2. Đơn vị nhiệt độ °C / °F";
-    rowSubtitles_[1] = "Cài đặt → Hiển thị → Đơn vị nhiệt độ; áp dụng ở mọi nơi hiển thị nhiệt độ";
+    rowLabels_[1] = "2. Ẩn sách, ứng dụng & trò chơi theo hồ sơ";
+    rowSubtitles_[1] = "Nhấn giữ sách/app để ẩn; xem lại tại Cài đặt → Thư viện → Sách đã ẩn";
 
-    rowLabels_[2] = "3. Ẩn chữ ở Home, Chặn cảm ứng, Nghiêng lật trang";
-    rowSubtitles_[2] = "Từ bản beta v2.1.7–v2.1.9: Home Dạng trượt gọn hơn, ô Chặn cảm ứng khi đọc, nghiêng để lật trang";
+    rowLabels_[2] = "3. Vùng chạm 3x3 & mẫu Chạm bất kỳ (Trang sau)";
+    rowSubtitles_[2] = "Cài đặt → Điều khiển → Vùng chạm: gán từng ô 3x3 hoặc chọn mẫu có sẵn";
 
-    rowLabels_[3] = "4. Bao gồm sửa lỗi của v2.1.6";
-    rowSubtitles_[3] = "Máy màn SSD2677 không còn treo ở màn hình Tắt nguồn";
+    rowLabels_[3] = "4. Ứng dụng Thời Tiết nâng cấp (v2.2.4 beta)";
+    rowSubtitles_[3] = "Icon e-ink mới, tab 24 Giờ & Chi tiết, dải nhiệt độ 5 ngày và tìm kiếm thành phố";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";

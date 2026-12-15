@@ -63,7 +63,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "sudoku", "SUDOKU", "Sudoku",
     "Number logic grid puzzle", "Giải đố điền số Sudoku",
-    StoreCategory::Games, "/games", "sudoku.elf", 129828, "126.8 KB", true
+    StoreCategory::Games, "/games", "sudoku.elf", 129868, "126.8 KB", true
   },
   {
     "wordle", "WORDLE", "Đoán Từ",
@@ -73,7 +73,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "connectfour", "CONNECT FOUR", "Nối 4 Điểm",
     "Drop & connect 4 discs", "Cờ nối 4 điểm đối kháng",
-    StoreCategory::Games, "/games", "connectfour.elf", 117976, "115.2 KB", true
+    StoreCategory::Games, "/games", "connectfour.elf", 118032, "115.3 KB", true
   },
   {
     "checkers", "CHECKERS", "Cờ Đam",
@@ -88,7 +88,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "othello", "OTHELLO", "Cờ Lật",
     "Reversi disc-flipping", "Cờ lật Othello Reversi",
-    StoreCategory::Games, "/games", "othello.elf", 134532, "131.4 KB", true
+    StoreCategory::Games, "/games", "othello.elf", 134572, "131.4 KB", true
   },
   {
     "chess", "CHESS", "Cờ Vua",
@@ -118,7 +118,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "murdle", "MURDLE", "Murdle",
     "Logic murder mysteries", "Giải đố phá án",
-    StoreCategory::Games, "/games", "murdle.elf", 282640, "276.0 KB", true
+    StoreCategory::Games, "/games", "murdle.elf", 283996, "277.3 KB", true
   },
   {
     "carnivoro", "CARNIVORO", "Carnivoro",
@@ -128,7 +128,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "pet", "PET", "Thú Cưng",
     "Virtual pet that grows as you read", "Thú cưng lớn lên theo việc đọc sách",
-    StoreCategory::Apps, "/apps", "pet.elf", 419920, "410.1 KB", true
+    StoreCategory::Apps, "/apps", "pet.elf", 419960, "410.1 KB", true
   },
   {
     "readingquest", "READING QUEST", "Hành Trình Đọc",
@@ -178,7 +178,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "seasalt", "SEA SALT", "Sea Salt & Paper",
     "Origami card combo game", "Trò chơi thẻ bài Origami",
-    StoreCategory::Games, "/games", "seasalt.elf", 159572, "155.8 KB", true
+    StoreCategory::Games, "/games", "seasalt.elf", 159564, "155.8 KB", true
   },
   {
     "toybattle", "TOY BATTLE", "Toy Battle",
@@ -188,7 +188,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "trivia", "TRIVIA", "Đố Vui",
     "Trivia questions quiz", "Câu hỏi đố vui kiến thức",
-    StoreCategory::Games, "/games", "trivia.elf", 111252, "108.6 KB", true
+    StoreCategory::Games, "/games", "trivia.elf", 111292, "108.7 KB", true
   },
   {
     "underhand", "UNDERHAND", "Underhand",
@@ -223,7 +223,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "wikipedia", "WIKIPEDIA", "Wikipedia",
     "Offline Wikipedia article reader", "Đọc bách khoa toàn thư Wikipedia",
-    StoreCategory::Apps, "/apps", "wikipedia.elf", 145068, "141.7 KB", true
+    StoreCategory::Apps, "/apps", "wikipedia.elf", 145112, "141.7 KB", true
   },
   {
     "dice", "DICE", "Xúc Xắc",
@@ -233,7 +233,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "tictactoe", "TIC-TAC-TOE", "Cờ Caro",
     "Classic 3x3 tic-tac-toe", "Trò chơi cờ ca-rô đối kháng kinh điển",
-    StoreCategory::Games, "/games", "tictactoe.elf", 136132, "132.9 KB", true
+    StoreCategory::Games, "/games", "tictactoe.elf", 136176, "133.0 KB", true
   },
   {
     "dungeon", "D&DIAGRAMS", "Mê Cung D&D",
@@ -268,7 +268,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "symboldice", "SYMBOL DICE", "Xúc Xắc Ký Hiệu",
     "Storytelling symbol dice", "Đổ xúc xắc biểu tượng phiêu lưu kỳ bí",
-    StoreCategory::Games, "/games", "symboldice.elf", 135856, "132.7 KB", true
+    StoreCategory::Games, "/games", "symboldice.elf", 135900, "132.7 KB", true
   },
   {
     "pegsolitaire", "PEG SOLITAIRE", "Nhảy Chốt",
@@ -278,7 +278,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "textadv", "TEXT ADVENTURES", "Phiêu Lưu Chữ",
     "Interactive fiction with Zork I-III", "Game phiêu lưu nhập vai chữ Zork I, II, III",
-    StoreCategory::Games, "/games", "textadv.elf", 464940, "454.0 KB", true
+    StoreCategory::Games, "/games", "textadv.elf", 464984, "454.1 KB", true
   },
   {
     "wordladder", "WORD LADDER", "Thang Từ",
@@ -288,7 +288,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "diceroller", "DICE ROLLER", "Đổ Xúc Xắc RPG",
     "RPG polyhedral dice roller", "Đổ xúc xắc nhập vai d4 đến d100",
-    StoreCategory::Games, "/games", "diceroller.elf", 135292, "132.1 KB", true
+    StoreCategory::Games, "/games", "diceroller.elf", 135340, "132.2 KB", true
   },
   {
     "nonogram", "NONOGRAM", "Nonogram",
@@ -298,27 +298,27 @@ inline const StoreItem kStoreItems[] = {
   {
     "kakuro", "KAKURO", "Kakuro",
     "600 cross sums number puzzles", "600 câu đố điền số tổng chéo",
-    StoreCategory::Games, "/games", "kakuro.elf", 192308, "187.8 KB", true
+    StoreCategory::Games, "/games", "kakuro.elf", 192352, "187.8 KB", true
   },
   {
     "bingocaller", "BINGO CALLER", "Quay Số Bingo",
     "Electronic bingo number caller", "Máy quay số gọi Bingo tự động",
-    StoreCategory::Games, "/games", "bingocaller.elf", 137528, "134.3 KB", true
+    StoreCategory::Games, "/games", "bingocaller.elf", 137568, "134.3 KB", true
   },
   {
     "islandmaps", "ISLAND MAPS", "Bản Đồ Đảo",
     "Forbidden Island map generator", "Trình tạo bản đồ đảo phiêu lưu",
-    StoreCategory::Games, "/games", "islandmaps.elf", 139396, "136.1 KB", true
+    StoreCategory::Games, "/games", "islandmaps.elf", 139440, "136.2 KB", true
   },
   {
     "thinkalike", "THINK ALIKE", "Đồng Điệu",
     "Party word association game", "Trò chơi liên tưởng từ nhóm",
-    StoreCategory::Games, "/games", "thinkalike.elf", 141452, "138.1 KB", true
+    StoreCategory::Games, "/games", "thinkalike.elf", 141496, "138.2 KB", true
   },
   {
     "authoritytracker", "AUTHORITY TRACKER", "Theo Dõi Điểm",
     "Card game health and authority tracker", "Bộ đếm điểm máu thẻ bài",
-    StoreCategory::Games, "/games", "authoritytracker.elf", 135332, "132.2 KB", true
+    StoreCategory::Games, "/games", "authoritytracker.elf", 135376, "132.2 KB", true
   },
   {
     "gridgambit", "GRID GAMBIT", "Grid Gambit",
@@ -328,7 +328,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "chesspuzzles", "CHESS PUZZLES", "Thế Cờ Vua",
     "2398 Lichess tactics puzzles", "2398 câu đố chiến thuật cờ Lichess",
-    StoreCategory::Games, "/games", "chesspuzzles.elf", 458496, "447.8 KB", true
+    StoreCategory::Games, "/games", "chesspuzzles.elf", 458540, "447.8 KB", true
   },
   {
     "polyominopanic", "POLYOMINO PANIC", "Polyomino Panic",
@@ -338,12 +338,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "crowncrest", "CROWN & CREST", "Vương Miện & Huy Hiệu",
     "Dice push-your-luck game", "Đổ xúc xắc tích điểm may rủi",
-    StoreCategory::Games, "/games", "crowncrest.elf", 236632, "231.1 KB", true
+    StoreCategory::Games, "/games", "crowncrest.elf", 236976, "231.4 KB", true
   },
   {
     "lastpiece", "LAST PIECE", "Quân Cờ Cuối",
     "Chess endgame tactical puzzle", "Câu đố tàn cuộc cờ vua độc đáo",
-    StoreCategory::Games, "/games", "lastpiece.elf", 165728, "161.8 KB", true
+    StoreCategory::Games, "/games", "lastpiece.elf", 165772, "161.9 KB", true
   },
   {
     "castleduel", "CASTLE DUEL", "Pháo Thành",
@@ -358,27 +358,27 @@ inline const StoreItem kStoreItems[] = {
   {
     "blackjack", "BLACKJACK", "Xì Dách",
     "Casino 21 card game vs dealer", "Bài 21 điểm đấu nhà cái",
-    StoreCategory::Games, "/games", "blackjack.elf", 82008, "80.1 KB", true
+    StoreCategory::Games, "/games", "blackjack.elf", 82052, "80.1 KB", true
   },
   {
     "hanoi", "TOWER OF HANOI", "Tháp Hà Nội",
     "Classic Tower of Hanoi disc puzzle", "Trò chơi xếp đĩa Tháp Hà Nội",
-    StoreCategory::Games, "/games", "hanoi.elf", 75900, "74.1 KB", true
+    StoreCategory::Games, "/games", "hanoi.elf", 75944, "74.2 KB", true
   },
   {
     "memory", "MEMORY", "Lật Hình Trí Nhớ",
     "Memory card pairs matching game", "Lật thẻ tìm cặp hình giống nhau",
-    StoreCategory::Games, "/games", "memory.elf", 77780, "76.0 KB", true
+    StoreCategory::Games, "/games", "memory.elf", 77824, "76.0 KB", true
   },
   {
     "codebreaker", "CODEBREAKER", "Phá Mật Mã",
     "Mastermind secret code deduction", "Đoán chuỗi ký hiệu bí mật 10 lượt",
-    StoreCategory::Games, "/games", "codebreaker.elf", 78868, "77.0 KB", true
+    StoreCategory::Games, "/games", "codebreaker.elf", 78912, "77.1 KB", true
   },
   {
     "hilo", "HIGHER OR LOWER", "Cao Hay Thấp",
     "Streak card guessing game", "Đoán lá bài tiếp theo cao hay thấp",
-    StoreCategory::Games, "/games", "hilo.elf", 75748, "74.0 KB", true
+    StoreCategory::Games, "/games", "hilo.elf", 75792, "74.0 KB", true
   },
   {
     "pocketbgg", "POCKET BGG", "Pocket BGG",
@@ -403,12 +403,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "inksalah", "INKSALAH PRAYER", "Giờ Cầu Nguyện",
     "Offline Islamic prayer times & Qibla", "Tính giờ cầu nguyện & hướng Qibla",
-    StoreCategory::Apps, "/apps", "inksalah.elf", 65112, "63.6 KB", true
+    StoreCategory::Apps, "/apps", "inksalah.elf", 65152, "63.6 KB", true
   },
   {
     "bookofanswers", "BOOK OF ANSWERS", "Sách Giải Đáp",
     "Ask a question, tap or tilt for answer", "Đặt câu hỏi và lật trang nhận giải đáp",
-    StoreCategory::Apps, "/apps", "bookofanswers.elf", 41860, "40.9 KB", true
+    StoreCategory::Apps, "/apps", "bookofanswers.elf", 41900, "40.9 KB", true
   },
   {
     "rxnudge", "RX NUDGE", "Nhắc Uống Thuốc",
@@ -418,7 +418,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "geometrytutor", "GEOMETRY TUTOR", "Gia Sư Hình Học",
     "21 interactive 7th-grade geometry lessons", "21 bài giảng & bài tập hình học sinh động",
-    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495664, "484.0 KB", true
+    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495704, "484.1 KB", true
   },
   {
     "sddebugger", "SD DEBUGGER", "Kiểm Tra Thẻ SD",
@@ -438,7 +438,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "weather", "STICKY TIEMPO", "Thời Tiết",
     "5-day & 24h forecast, city search & SHT40", "Dự báo 5 ngày, 24h, tìm thành phố & cảm biến",
-    StoreCategory::Apps, "/apps", "weather.elf", 48240, "47.1 KB", true
+    StoreCategory::Apps, "/apps", "weather.elf", 85624, "83.6 KB", true
   },
   {
     "buseta", "BUS ETA", "Xe Buýt SG/HK",
@@ -458,192 +458,192 @@ inline const StoreItem kStoreItems[] = {
   {
     "lang-vi", "VIETNAMESE", "Tiếng Việt",
     "Vietnamese interface language", "Gói ngôn ngữ giao diện tiếng Việt",
-    StoreCategory::Languages, "/languages", "vi.cplang", 501569, "489.8 KB", true, true
+    StoreCategory::Languages, "/languages", "vi.cplang", 501904, "490.1 KB", true, true
   },
   {
     "lang-ar", "ARABIC", "Tiếng Ả Rập",
     "Arabic interface language", "Gói ngôn ngữ giao diện tiếng Ả Rập",
-    StoreCategory::Languages, "/languages", "ar.cplang", 452603, "442.0 KB", true, true
+    StoreCategory::Languages, "/languages", "ar.cplang", 452664, "442.1 KB", true, true
   },
   {
     "lang-az", "AZERBAIJANI", "Tiếng Azerbaijan",
     "Azerbaijani interface language", "Gói ngôn ngữ giao diện tiếng Azerbaijan",
-    StoreCategory::Languages, "/languages", "az.cplang", 380984, "372.1 KB", true, true
+    StoreCategory::Languages, "/languages", "az.cplang", 381037, "372.1 KB", true, true
   },
   {
     "lang-be", "BELARUSIAN", "Tiếng Belarus",
     "Belarusian interface language", "Gói ngôn ngữ giao diện tiếng Belarus",
-    StoreCategory::Languages, "/languages", "be.cplang", 530690, "518.3 KB", true, true
+    StoreCategory::Languages, "/languages", "be.cplang", 530757, "518.3 KB", true, true
   },
   {
     "lang-bs", "BOSNIAN", "Tiếng Bosnia",
     "Bosnian interface language", "Gói ngôn ngữ giao diện tiếng Bosnia",
-    StoreCategory::Languages, "/languages", "bs.cplang", 340066, "332.1 KB", true, true
+    StoreCategory::Languages, "/languages", "bs.cplang", 340112, "332.1 KB", true, true
   },
   {
     "lang-bg", "BULGARIAN", "Tiếng Bulgaria",
     "Bulgarian interface language", "Gói ngôn ngữ giao diện tiếng Bulgaria",
-    StoreCategory::Languages, "/languages", "bg.cplang", 550421, "537.5 KB", true, true
+    StoreCategory::Languages, "/languages", "bg.cplang", 550486, "537.6 KB", true, true
   },
   {
     "lang-ca", "CATALAN", "Tiếng Catalunya",
     "Catalan interface language", "Gói ngôn ngữ giao diện tiếng Catalunya",
-    StoreCategory::Languages, "/languages", "ca.cplang", 361183, "352.7 KB", true, true
+    StoreCategory::Languages, "/languages", "ca.cplang", 361232, "352.8 KB", true, true
   },
   {
     "lang-zh-cn", "CHINESE (SIMPLIFIED)", "Tiếng Trung (Giản thể)",
     "Simplified Chinese interface language", "Gói ngôn ngữ giao diện tiếng Trung giản thể",
-    StoreCategory::Languages, "/languages", "zh-CN.cplang", 321800, "314.3 KB", true, true
+    StoreCategory::Languages, "/languages", "zh-CN.cplang", 321850, "314.3 KB", true, true
   },
   {
     "lang-zh-tw", "CHINESE (TRADITIONAL)", "Tiếng Trung (Phồn thể)",
     "Traditional Chinese interface language", "Gói ngôn ngữ giao diện tiếng Trung phồn thể",
-    StoreCategory::Languages, "/languages", "zh-TW.cplang", 321939, "314.4 KB", true, true
+    StoreCategory::Languages, "/languages", "zh-TW.cplang", 321989, "314.4 KB", true, true
   },
   {
     "lang-cs", "CZECH", "Tiếng Séc",
     "Czech interface language", "Gói ngôn ngữ giao diện tiếng Séc",
-    StoreCategory::Languages, "/languages", "cs.cplang", 354511, "346.2 KB", true, true
+    StoreCategory::Languages, "/languages", "cs.cplang", 354555, "346.2 KB", true, true
   },
   {
     "lang-da", "DANISH", "Tiếng Đan Mạch",
     "Danish interface language", "Gói ngôn ngữ giao diện tiếng Đan Mạch",
-    StoreCategory::Languages, "/languages", "da.cplang", 339336, "331.4 KB", true, true
+    StoreCategory::Languages, "/languages", "da.cplang", 339374, "331.4 KB", true, true
   },
   {
     "lang-nl", "DUTCH", "Tiếng Hà Lan",
     "Dutch interface language", "Gói ngôn ngữ giao diện tiếng Hà Lan",
-    StoreCategory::Languages, "/languages", "nl.cplang", 359430, "351.0 KB", true, true
+    StoreCategory::Languages, "/languages", "nl.cplang", 359471, "351.0 KB", true, true
   },
   {
     "lang-fi", "FINNISH", "Tiếng Phần Lan",
     "Finnish interface language", "Gói ngôn ngữ giao diện tiếng Phần Lan",
-    StoreCategory::Languages, "/languages", "fi.cplang", 349130, "340.9 KB", true, true
+    StoreCategory::Languages, "/languages", "fi.cplang", 349177, "341.0 KB", true, true
   },
   {
     "lang-fr", "FRENCH", "Tiếng Pháp",
     "French interface language", "Gói ngôn ngữ giao diện tiếng Pháp",
-    StoreCategory::Languages, "/languages", "fr.cplang", 378786, "369.9 KB", true, true
+    StoreCategory::Languages, "/languages", "fr.cplang", 378828, "369.9 KB", true, true
   },
   {
     "lang-de", "GERMAN", "Tiếng Đức",
     "German interface language", "Gói ngôn ngữ giao diện tiếng Đức",
-    StoreCategory::Languages, "/languages", "de.cplang", 386899, "377.8 KB", true, true
+    StoreCategory::Languages, "/languages", "de.cplang", 386940, "377.9 KB", true, true
   },
   {
     "lang-he", "HEBREW", "Tiếng Do Thái",
     "Hebrew interface language", "Gói ngôn ngữ giao diện tiếng Do Thái",
-    StoreCategory::Languages, "/languages", "he.cplang", 421323, "411.4 KB", true, true
+    StoreCategory::Languages, "/languages", "he.cplang", 421373, "411.5 KB", true, true
   },
   {
     "lang-hu", "HUNGARIAN", "Tiếng Hungary",
     "Hungarian interface language", "Gói ngôn ngữ giao diện tiếng Hungary",
-    StoreCategory::Languages, "/languages", "hu.cplang", 378202, "369.3 KB", true, true
+    StoreCategory::Languages, "/languages", "hu.cplang", 378251, "369.4 KB", true, true
   },
   {
     "lang-id", "INDONESIAN", "Tiếng Indonesia",
     "Indonesian interface language", "Gói ngôn ngữ giao diện tiếng Indonesia",
-    StoreCategory::Languages, "/languages", "id.cplang", 357037, "348.7 KB", true, true
+    StoreCategory::Languages, "/languages", "id.cplang", 357085, "348.7 KB", true, true
   },
   {
     "lang-it", "ITALIAN", "Tiếng Ý",
     "Italian interface language", "Gói ngôn ngữ giao diện tiếng Ý",
-    StoreCategory::Languages, "/languages", "it.cplang", 366588, "358.0 KB", true, true
+    StoreCategory::Languages, "/languages", "it.cplang", 366627, "358.0 KB", true, true
   },
   {
     "lang-ja", "JAPANESE", "Tiếng Nhật",
     "Japanese interface language", "Gói ngôn ngữ giao diện tiếng Nhật",
-    StoreCategory::Languages, "/languages", "ja.cplang", 428665, "418.6 KB", true, true
+    StoreCategory::Languages, "/languages", "ja.cplang", 428715, "418.7 KB", true, true
   },
   {
     "lang-kk", "KAZAKH", "Tiếng Kazakh",
     "Kazakh interface language", "Gói ngôn ngữ giao diện tiếng Kazakh",
-    StoreCategory::Languages, "/languages", "kk.cplang", 543389, "530.7 KB", true, true
+    StoreCategory::Languages, "/languages", "kk.cplang", 543462, "530.7 KB", true, true
   },
   {
     "lang-lt", "LITHUANIAN", "Tiếng Litva",
     "Lithuanian interface language", "Gói ngôn ngữ giao diện tiếng Litva",
-    StoreCategory::Languages, "/languages", "lt.cplang", 363959, "355.4 KB", true, true
+    StoreCategory::Languages, "/languages", "lt.cplang", 364003, "355.5 KB", true, true
   },
   {
     "lang-nb", "NORWEGIAN", "Tiếng Na Uy",
     "Norwegian interface language", "Gói ngôn ngữ giao diện tiếng Na Uy",
-    StoreCategory::Languages, "/languages", "nb.cplang", 337197, "329.3 KB", true, true
+    StoreCategory::Languages, "/languages", "nb.cplang", 337242, "329.3 KB", true, true
   },
   {
     "lang-ook", "ORANGUTAN", "Tiếng Đười ươi (Ook)",
     "Ook interface language", "Gói ngôn ngữ giao diện tiếng Đười ươi",
-    StoreCategory::Languages, "/languages", "ook.cplang", 9475, "9.3 KB", true, true
+    StoreCategory::Languages, "/languages", "ook.cplang", 9501, "9.3 KB", true, true
   },
   {
     "lang-fa", "PERSIAN", "Tiếng Ba Tư",
     "Persian interface language", "Gói ngôn ngữ giao diện tiếng Ba Tư",
-    StoreCategory::Languages, "/languages", "fa.cplang", 492798, "481.2 KB", true, true
+    StoreCategory::Languages, "/languages", "fa.cplang", 492851, "481.3 KB", true, true
   },
   {
     "lang-pl", "POLISH", "Tiếng Ba Lan",
     "Polish interface language", "Gói ngôn ngữ giao diện tiếng Ba Lan",
-    StoreCategory::Languages, "/languages", "pl.cplang", 358493, "350.1 KB", true, true
+    StoreCategory::Languages, "/languages", "pl.cplang", 358538, "350.1 KB", true, true
   },
   {
     "lang-pt-br", "PORTUGUESE (BRAZIL)", "Tiếng Bồ Đào Nha (Brazil)",
     "Brazilian Portuguese interface language", "Gói ngôn ngữ tiếng Bồ Đào Nha (Brazil)",
-    StoreCategory::Languages, "/languages", "pt-BR.cplang", 357998, "349.6 KB", true, true
+    StoreCategory::Languages, "/languages", "pt-BR.cplang", 358049, "349.7 KB", true, true
   },
   {
     "lang-pt-pt", "PORTUGUESE (PORTUGAL)", "Tiếng Bồ Đào Nha (Bồ Đào Nha)",
     "European Portuguese interface language", "Gói ngôn ngữ tiếng Bồ Đào Nha (Bồ Đào Nha)",
-    StoreCategory::Languages, "/languages", "pt-PT.cplang", 358643, "350.2 KB", true, true
+    StoreCategory::Languages, "/languages", "pt-PT.cplang", 358694, "350.3 KB", true, true
   },
   {
     "lang-ro", "ROMANIAN", "Tiếng Romania",
     "Romanian interface language", "Gói ngôn ngữ giao diện tiếng Romania",
-    StoreCategory::Languages, "/languages", "ro.cplang", 368026, "359.4 KB", true, true
+    StoreCategory::Languages, "/languages", "ro.cplang", 368071, "359.4 KB", true, true
   },
   {
     "lang-ru", "RUSSIAN", "Tiếng Nga",
     "Russian interface language", "Gói ngôn ngữ giao diện tiếng Nga",
-    StoreCategory::Languages, "/languages", "ru.cplang", 535616, "523.1 KB", true, true
+    StoreCategory::Languages, "/languages", "ru.cplang", 535685, "523.1 KB", true, true
   },
   {
     "lang-sk", "SLOVAK", "Tiếng Slovakia",
     "Slovak interface language", "Gói ngôn ngữ giao diện tiếng Slovakia",
-    StoreCategory::Languages, "/languages", "sk.cplang", 356422, "348.1 KB", true, true
+    StoreCategory::Languages, "/languages", "sk.cplang", 356470, "348.1 KB", true, true
   },
   {
     "lang-sl", "SLOVENIAN", "Tiếng Slovenia",
     "Slovenian interface language", "Gói ngôn ngữ giao diện tiếng Slovenia",
-    StoreCategory::Languages, "/languages", "sl.cplang", 337579, "329.7 KB", true, true
+    StoreCategory::Languages, "/languages", "sl.cplang", 337619, "329.7 KB", true, true
   },
   {
     "lang-es", "SPANISH", "Tiếng Tây Ban Nha",
     "Spanish interface language", "Gói ngôn ngữ giao diện tiếng Tây Ban Nha",
-    StoreCategory::Languages, "/languages", "es.cplang", 375552, "366.8 KB", true, true
+    StoreCategory::Languages, "/languages", "es.cplang", 375593, "366.8 KB", true, true
   },
   {
     "lang-sv", "SWEDISH", "Tiếng Thụy Điển",
     "Swedish interface language", "Gói ngôn ngữ giao diện tiếng Thụy Điển",
-    StoreCategory::Languages, "/languages", "sv.cplang", 346745, "338.6 KB", true, true
+    StoreCategory::Languages, "/languages", "sv.cplang", 346790, "338.7 KB", true, true
   },
   {
     "lang-th", "THAI", "Tiếng Thái",
     "Thai interface language", "Gói ngôn ngữ giao diện tiếng Thái",
-    StoreCategory::Languages, "/languages", "th.cplang", 684091, "668.1 KB", true, true
+    StoreCategory::Languages, "/languages", "th.cplang", 684180, "668.1 KB", true, true
   },
   {
     "lang-tr", "TURKISH", "Tiếng Thổ Nhĩ Kỳ",
     "Turkish interface language", "Gói ngôn ngữ giao diện tiếng Thổ Nhĩ Kỳ",
-    StoreCategory::Languages, "/languages", "tr.cplang", 365467, "356.9 KB", true, true
+    StoreCategory::Languages, "/languages", "tr.cplang", 365508, "356.9 KB", true, true
   },
   {
     "lang-uk", "UKRAINIAN", "Tiếng Ukraina",
     "Ukrainian interface language", "Gói ngôn ngữ giao diện tiếng Ukraina",
-    StoreCategory::Languages, "/languages", "uk.cplang", 524155, "511.9 KB", true, true
+    StoreCategory::Languages, "/languages", "uk.cplang", 524217, "511.9 KB", true, true
   },
   {
     "lang-ca-valencia", "VALENCIAN", "Tiếng Valencia",
     "Valencian interface language", "Gói ngôn ngữ giao diện tiếng Valencia",
-    StoreCategory::Languages, "/languages", "ca-valencia.cplang", 361162, "352.7 KB", true, true
+    StoreCategory::Languages, "/languages", "ca-valencia.cplang", 361211, "352.7 KB", true, true
   },
   // Resource packs (ResourcePacks.generated.h). Sizes are the whole pack.
   {
