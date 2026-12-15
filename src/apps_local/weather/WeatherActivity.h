@@ -1,4 +1,4 @@
-// Ported from Sticky Tiempo / Weather (https://github.com/estebangel-crypto/sticky-weather)
+// Ported & upgraded from Sticky Tiempo / Weather (https://github.com/estebangel-crypto/sticky-weather)
 // Copyright (c) 2026 estebangel-crypto — MIT License
 #pragma once
 
@@ -14,6 +14,7 @@ class WeatherActivity final : public Activity {
   static std::unique_ptr<Activity> create(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
   bool allowsEdgeBack() const override { return true; }
+  bool skipLoopDelay() override;
   void onEnter() override;
   void onExit() override;
   void loop() override;

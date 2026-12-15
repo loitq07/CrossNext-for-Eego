@@ -437,8 +437,8 @@ inline const StoreItem kStoreItems[] = {
   },
   {
     "weather", "STICKY TIEMPO", "Thời Tiết",
-    "5-day Open-Meteo forecast & SHT40 probe", "Dự báo thời tiết 5 ngày & cảm biến phòng",
-    StoreCategory::Apps, "/apps", "weather.elf", 48240, "47.1 KB", true
+    "5-day & 24h forecast, city search & SHT40", "Dự báo 5 ngày, 24h, tìm thành phố & cảm biến",
+    StoreCategory::Apps, "/apps", "weather.elf", 85624, "83.6 KB", true
   },
   {
     "buseta", "BUS ETA", "Xe Buýt SG/HK",
