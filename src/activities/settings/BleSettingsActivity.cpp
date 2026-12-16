@@ -247,14 +247,14 @@ void BleSettingsActivity::refresh() {
   switch (view) {
     case View::Menu: {
       auto& enabled = add(tr(STR_BT_ALLOW_CONNECTION), int(Menu::Enable), st.compiledIn);
-      enabled.icon = settingsicons::Bluetooth;
+      enabled.icon = settingsicons::Bluetooth32;
       enabled.toggle = true;
       enabled.toggleChecked = SETTINGS.ble.enabled != 0;
       enabled.subtitle = status;
       add(tr(STR_BT_SCAN), int(Menu::Scan), st.running && !st.connecting).icon = SEARCH_ICON;
-      add(tr(STR_BT_PAIRED_REMOTES), int(Menu::Paired), st.running).icon = settingsrowart::Display;
+      add(tr(STR_BT_PAIRED_REMOTES), int(Menu::Paired), st.running).icon = settingsrowart::Display32;
       auto& config = add(tr(STR_BT_CONFIGURE_BUTTONS), int(Menu::Configure), st.connected);
-      config.icon = settingsrowart::Gear;
+      config.icon = settingsrowart::Gear32;
       config.subtitle = st.connected ? tr(STR_BT_CONFIGURE_HINT) : tr(STR_BT_CONNECT_REMOTE);
 
       break;
@@ -596,7 +596,7 @@ void BleSettingsActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = 56;
   props.rowPaddingY = 12;
   props.sidePadding = 14;
-  props.iconSize = 34;
+  props.iconSize = 32;
   props.textGap = 12;
   props.rowGap = 10;
   props.rowRadius = lightui::radius();
@@ -700,8 +700,8 @@ void BleSettingsActivity::buildBindings(UiScreen& screen, fui::ListProps& props)
               props);
     if (i > 0) {
       const auto target = fui::makeRect(card.right() - actionWidth - 1, card.y + (height - 44) / 2, 44, 44);
-      const auto icon = fui::makeRect(target.x + 9, target.y + 9, 26, 26);
-      screen.target().bitmap(icon, settingsicons::Trash, fui::BitmapMode::Contain, lightui::ink);
+      const auto icon = fui::makeRect(target.x + 10, target.y + 10, 24, 24);
+      screen.target().bitmap(icon, settingsicons::Trash24, fui::BitmapMode::Center, lightui::ink);
       screen.frame().hit(target, ACTION_USER + 1, i, fui::InputTouch,
                          row.enabled ? fui::StateNormal : fui::StateDisabled);
     }

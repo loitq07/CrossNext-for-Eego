@@ -57,7 +57,7 @@ inline void card(toybox::Screen& screen, fui::Rect r, const char* name, const ch
   const auto title = fui::makeRect(r.x + 12, r.y + 52, r.width - 24, std::max(28, int(r.height) - 102));
   screen.target().text(title, name, style);
   if (count && *count) {
-    dashboard::icon(screen, fui::makeRect(r.x + 8, r.bottom() - 34, 20, 20), navicons::BookOpen24);
+    dashboard::icon(screen, fui::makeRect(r.x + 8, r.bottom() - 36, 24, 24), navicons::BookOpen24);
     fui::TextStyle number;
     number.font = 3;
     const auto value = fui::makeRect(r.x + 32, r.bottom() - 44, r.width - 32 - (menu ? 48 : 8), 40);
@@ -133,7 +133,7 @@ inline void editorRow(toybox::Screen& screen, fui::Rect r, const char* name, boo
   screen.frame().hit(fui::makeRect(r.x, r.y, 48, r.height), toggle, index, fui::InputTouch);
   int left = 52;
   if (directory) {
-    dashboard::icon(screen, fui::makeRect(r.x + left, r.y + (r.height - 28) / 2, 28, 28), navicons::Folder32);
+    dashboard::icon(screen, fui::makeRect(r.x + left, r.y + (r.height - 32) / 2, 32, 32), navicons::Folder32);
     left += 40;
   }
   fui::TextStyle text;

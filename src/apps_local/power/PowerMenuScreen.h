@@ -77,10 +77,10 @@ void build(Screen& screen, const profileui::TileInfo* profiles, int profileCount
   fittext::draw(screen.target(), powerTitleRect, tr(STR_POWER_MENU), powerSecStyle, 1);
 
   static constexpr StrId kPowerLabels[3] = {StrId::STR_POWER_SLEEP, StrId::STR_POWER_OFF, StrId::STR_POWER_RESTART};
-  static constexpr freeink::Icon kMoon{64, 64, 32, settingsicons::QuickMoonBits};
-  static constexpr freeink::Icon kPower{64, 64, 32, settingsicons::QuickPowerBits};
-  static constexpr freeink::Icon kRefresh{64, 64, 32, settingsicons::QuickRefreshBits};
-  static constexpr const freeink::Icon* kPowerIcons[3] = {&kMoon, &kPower, &kRefresh};
+  static constexpr const freeink::ui::BitmapRef* kPowerIcons24[3] = {
+      &settingsicons::QuickMoon24, &settingsicons::QuickPower24, &settingsicons::QuickRefresh24};
+  static constexpr const freeink::ui::BitmapRef* kPowerIcons32[3] = {
+      &settingsicons::QuickMoon32, &settingsicons::QuickPower32, &settingsicons::QuickRefresh32};
 
   const int powerTop = powerTitleRect.bottom() + 6;
   const int powerFocusBase = shownProfiles + 1;
@@ -100,10 +100,10 @@ void build(Screen& screen, const profileui::TileInfo* profiles, int profileCount
         screen.target().fill(btnRect, lightui::paper, r);
         screen.target().stroke(btnRect, lightui::ink, chrome::lightHeader ? 1 : pixelui::kBorder, r);
       }
-      const auto iconSize = 26;
+      const auto iconSize = 24;
       const auto glyph = fui::makeRect(btnRect.x + 12, btnRect.y + (btnRect.height - iconSize) / 2, iconSize, iconSize);
       const auto fgPaint = rowFocused ? lightui::paper : lightui::ink;
-      screen.target().bitmap(glyph, fui::bitmapFromIcon(*kPowerIcons[n]), fui::BitmapMode::Contain, fgPaint);
+      screen.target().bitmap(glyph, *kPowerIcons24[n], fui::BitmapMode::Center, fgPaint);
       fui::TextStyle labelStyle;
       labelStyle.font = pixelui::kSmall;
       labelStyle.color = rowFocused ? fui::Color::White : fui::Color::Black;
@@ -132,9 +132,9 @@ void build(Screen& screen, const profileui::TileInfo* profiles, int profileCount
       screen.target().fill(fui::makeRect(cardRect.x, rowRect.y, cardRect.width, 1),
                            chrome::lightHeader ? lightui::rule : lightui::ink);
     }
-    const int iconSize = 30;
+    const int iconSize = 32;
     const auto glyph = fui::makeRect(rowRect.x + 16, rowRect.y + (rowRect.height - iconSize) / 2, iconSize, iconSize);
-    screen.target().bitmap(glyph, fui::bitmapFromIcon(*kPowerIcons[n]), fui::BitmapMode::Contain,
+    screen.target().bitmap(glyph, *kPowerIcons32[n], fui::BitmapMode::Center,
                            rowFocused ? lightui::paper : lightui::ink);
     fui::TextStyle labelStyle;
     labelStyle.font = pixelui::kBody;

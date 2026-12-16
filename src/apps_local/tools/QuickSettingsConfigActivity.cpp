@@ -289,7 +289,7 @@ void QuickSettingsConfigActivity::provideRow(void* context, const uint16_t index
         }
       }
     }
-    row.icon = freeink::ui::bitmapFromIcon(appIcon ? *appIcon : quickui::icon(id, true, false, self.plugins));
+    row.icon = freeink::ui::bitmapFromIcon(appIcon ? *appIcon : quickui::iconForSize(id, 32, true, false, self.plugins));
     return;
   }
 
@@ -306,6 +306,7 @@ void QuickSettingsConfigActivity::buildScreen(UiScreen& screen) {
 
   props = {};
   pixelui::styleList(props);
+  props.iconSize = 32;
   props.labelText.maxLines = 1;
   props.subtitleText.maxLines = 2;
   props.rowProvider = &QuickSettingsConfigActivity::provideRow;

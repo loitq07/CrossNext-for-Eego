@@ -131,14 +131,14 @@ void ProfileSelectActivity::rebuildRows() {
     }
     rowItems_[i].label = profiles::displayName(p);
     rowItems_[i].value = rowValues_[i].empty() ? nullptr : rowValues_[i].c_str();
-    rowItems_[i].icon = p.hasPin() ? settingsicons::Lock : settingsicons::Home;
+    rowItems_[i].icon = p.hasPin() ? settingsicons::Lock40 : settingsicons::Home40;
     rowItems_[i].actionValue = static_cast<int16_t>(i);
   }
 
   if (showManageRow_) {
     const size_t idx = profiles_.size();
     rowItems_[idx].label = tr(STR_PROFILE_MANAGE);
-    rowItems_[idx].icon = settingsicons::Sliders;
+    rowItems_[idx].icon = settingsicons::Sliders40;
     rowItems_[idx].actionValue = static_cast<int16_t>(idx);
   }
 }

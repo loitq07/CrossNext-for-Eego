@@ -492,7 +492,8 @@ void SettingsActivity::rebuildRowItems() {
     const auto heading = section(settings[i]);
     if (heading != StrId::STR_NONE_OPT && (i == 0 || heading != section(settings[i - 1])))
       item.sectionHeading = I18N.get(heading);
-    item.icon = settingsicons::rowIcon(settings[i].nameId);
+    const int iconSize = chrome::lightHeader ? 32 : 40;
+    item.icon = settingsicons::rowIconForSize(settings[i].nameId, iconSize);
     if (!item.icon.data) {
       const auto& s = settings[i];
       item.icon = s.action == SettingAction::Bluetooth                     ? fui::bitmapFromIcon(bluetoothIcon)
@@ -521,7 +522,7 @@ void SettingsActivity::rebuildRowItems() {
                   : selectedCategoryIndex == 3                             ? settingsart::Folder
                                                                            : settingsart::Book;
     }
-    item.icon = settingsicons::normalizeRowIcon(item.icon);
+    item.icon = settingsicons::normalizeRowIconForSize(item.icon, iconSize);
     rowItems_.push_back(item);
   }
 }

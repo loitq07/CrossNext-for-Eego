@@ -187,7 +187,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   if (chrome::lightHeader) {
     props.rowHeight = rowHeight();
     props.rowPaddingY = 8;
-    props.iconSize = 30;
+    props.iconSize = 32;
     props.labelText.font = 1;
     props.labelText.maxLines = 1;
     props.rowStyles.normal.borderWidth = 0;
@@ -218,7 +218,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
         const bool selected = screen.frame().buttonSelected(props.action, n, n == props.selectedIndex);
         screen.target().bitmap(
             fui::makeRect(body.right() - 46, body.y + n * rowHeight() + (rowHeight() - 32) / 2, 32, 32),
-            fui::bitmapFromIcon(*model.icons[n]), fui::BitmapMode::Contain,
+            fui::bitmapFromIcon(*model.icons[n]), fui::BitmapMode::Center,
             fui::Paint::solid(selected ? fui::Color::White : fui::Color::Black));
       }
   }

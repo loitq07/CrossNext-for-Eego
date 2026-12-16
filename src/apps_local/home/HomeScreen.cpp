@@ -7,11 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "../../components/icons/blocks.h"
-#include "../../components/icons/folder.h"
-#include "../../components/icons/listIcons.h"
-#include "../../components/icons/settings2.h"
-#include "../../components/icons/transfer.h"
+#include "../../components/icons/headerIcons.h"
 #include "../ui/HomeIcons.h"
 #include "../ui/PixelText.h"
 #include "../ui/StatusBattery.h"
@@ -40,6 +36,10 @@ void text(fui::DrawTarget& target, fui::Rect rect, const char* value, fui::FontI
   target.text(rect, value, style);
 }
 
+constexpr int snapIconSize(int available) {
+  return available >= 48 ? 48 : available >= 40 ? 40 : available >= 32 ? 32 : 24;
+}
+
 void icon(fui::DrawTarget& target, const fui::Rect rect, Icon kind, bool inverted) {
   fui::BitmapRef bitmap;
   switch (kind) {
@@ -57,8 +57,11 @@ void icon(fui::DrawTarget& target, const fui::Rect rect, Icon kind, bool inverte
       const auto ink = inverted ? white : black;
       const auto paper = rect.inset({3, 1, 3, 1});
       target.stroke(paper, ink, 2);
+      const int step = std::max(4, (paper.height - 6) / 3);
+      const int startY = paper.y + (paper.height - (2 * step + 2)) / 2;
+      const int xPad = std::max(4, paper.width / 5);
       for (int n = 0; n < 3; ++n)
-        target.fill(fui::makeRect(paper.x + 5, paper.y + 6 + n * 6, paper.width - 10, 2), ink);
+        target.fill(fui::makeRect(paper.x + xPad, startY + n * step, std::max(2, paper.width - 2 * xPad), 2), ink);
       return;
     }
     case Icon::Transfer:
@@ -77,11 +80,10 @@ void icon(fui::DrawTarget& target, const fui::Rect rect, Icon kind, bool inverte
       bitmap = fui::bitmapFromIcon(homeicons::Apps(rect.width));
       break;
     case Icon::Plugins:
-      bitmap = {BlocksIcon, 32, 32, fui::BitmapFormat::Mask1};
-      target.bitmap(rect, bitmap, fui::BitmapMode::Contain, inverted ? white : black, fui::Rotation::CW90);
-      return;
+      bitmap = fui::bitmapFromIcon(homeicons::Plugins(rect.width));
+      break;
   }
-  target.bitmap(rect, bitmap, fui::BitmapMode::Contain, inverted ? white : black);
+  target.bitmap(rect, bitmap, fui::BitmapMode::Center, inverted ? white : black);
 }
 }  // namespace
 
@@ -259,13 +261,14 @@ void drawMenuRow(fui::DrawTarget& target, const Model& model, const Layout& geom
   const bool selected = model.selected == n + (model.hasBook ? 1 : 0);
   if (model.style == Style::Carousel) {
     // Icon-only mode: a larger icon centred in the cell, no label underneath.
-    const int size = model.hideText ? std::max(24, std::min({56, int(row.width) - 16, int(row.height) - 16})) : 40;
+    const int size =
+        model.hideText ? snapIconSize(std::min({48, int(row.width) - 16, int(row.height) - 16})) : 40;
     const auto art = model.hideText
                          ? fui::makeRect(row.x + (row.width - size) / 2, row.y + (row.height - size) / 2, size, size)
                          : fui::makeRect(row.x + (row.width - 40) / 2, row.y + 6, 40, 40);
     if (selected) target.fill(art.inset(fui::Insets{-6, -6, -6, -6}), black, 5);
     if (model.rows[n].shortcutIcon.data)
-      target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Contain, selected ? white : black);
+      target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Center, selected ? white : black);
     else
       icon(target, art, model.rows[n].icon, selected);
     if (model.hideText) return;
@@ -291,7 +294,7 @@ void drawMenuRow(fui::DrawTarget& target, const Model& model, const Layout& geom
   if (selected) target.fill(row, black);
   const auto art = fui::makeRect(row.x + 20, row.y + (row.height - 40) / 2, 40, 40);
   if (model.rows[n].shortcutIcon.data)
-    target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Contain, selected ? white : black);
+    target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Center, selected ? white : black);
   else
     icon(target, art, model.rows[n].icon, selected);
   char listLabel[96];
@@ -322,17 +325,20 @@ void drawBoox(fui::DrawTarget& target, const Model& model, const Layout& g) {
   if (model.wifi) {
     const int iconY = top + (44 - 20) / 2;
     const auto iconRect = fui::makeRect(statusRight - 6 - 20, iconY, 20, 20);
-    target.bitmap(iconRect, freeink::ui::bitmapFromIcon(icon_wifi_24), fui::BitmapMode::Contain, fui::Paint::solid(fui::Color::White));
+    target.bitmap(iconRect, freeink::ui::bitmapFromIcon(icon_header_wifi_20), fui::BitmapMode::Center, fui::Paint::solid(fui::Color::White));
     statusRight = iconRect.x;
   }
   if (model.bluetooth) {
     const int iconY = top + (44 - 20) / 2;
     const auto iconRect = fui::makeRect(statusRight - 6 - 20, iconY, 20, 20);
-    target.bitmap(iconRect, freeink::ui::bitmapFromIcon(icon_bluetooth_24), fui::BitmapMode::Contain, fui::Paint::solid(fui::Color::White));
+    target.bitmap(iconRect, freeink::ui::bitmapFromIcon(icon_header_bluetooth_20), fui::BitmapMode::Center, fui::Paint::solid(fui::Color::White));
     statusRight = iconRect.x;
   }
   const int selected = model.selected - (model.hasBook ? 1 : 0);
-  icon(target, g.settingsButton.inset({8, 8, 8, 8}), Icon::Gear, true);
+  icon(target,
+       fui::makeRect(g.settingsButton.x + (g.settingsButton.width - 24) / 2,
+                     g.settingsButton.y + (g.settingsButton.height - 24) / 2, 24, 24),
+       Icon::Gear, true);
   if (model.hasBook) {
     if (!model.hideText) {
       text(target, g.title, model.title, 0, 1, fui::Color::Black, fui::TextAlign::Center);
@@ -360,12 +366,13 @@ void drawBoox(fui::DrawTarget& target, const Model& model, const Layout& g) {
                                      StrId::STR_PICCO_STATS, StrId::STR_SHORT_APPS, StrId::STR_SHORT_GAMES, StrId::STR_READ_LATER};
   for (int n = 0; n < 7; ++n) {
     const auto r = g.primary[n];
-    const int size = model.hideText ? std::max(26, std::min({48, int(r.width) - 20, int(r.height) - 20})) : 26;
+    const int size =
+        model.hideText ? snapIconSize(std::min({48, int(r.width) - 20, int(r.height) - 20})) : 24;
     const auto art = model.hideText
                          ? fui::makeRect(r.x + (r.width - size) / 2, r.y + (r.height - size) / 2, size, size)
-                         : fui::makeRect(r.x + (r.width - 26) / 2, r.y + 8, 26, 26);
+                         : fui::makeRect(r.x + (r.width - 24) / 2, r.y + 9, 24, 24);
     const bool focus = selected == n;
-    if (focus) target.fill(art.inset({-4, -4, -4, -4}), black);
+    if (focus) target.fill(art.inset({-5, -5, -5, -5}), black);
     icon(target, art, icons[n], focus);
     if (model.hideText) continue;
     char upperLabel[64];
@@ -408,13 +415,13 @@ void draw(fui::DrawTarget& target, const Model& model, const Layout& geometry) {
   if (model.wifi) {
     const int wIconY = headerY + (72 - 24) / 2;
     const auto wIcon = fui::makeRect(statusX - 6 - 24, wIconY, 24, 24);
-    target.bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_wifi_24), fui::BitmapMode::Contain, fui::Paint::solid(fui::Color::White));
+    target.bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_header_wifi_24), fui::BitmapMode::Center, fui::Paint::solid(fui::Color::White));
     statusX = wIcon.x;
   }
   if (model.bluetooth) {
     const int bIconY = headerY + (72 - 24) / 2;
     const auto bIcon = fui::makeRect(statusX - 6 - 24, bIconY, 24, 24);
-    target.bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_bluetooth_24), fui::BitmapMode::Contain, fui::Paint::solid(fui::Color::White));
+    target.bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_header_bluetooth_24), fui::BitmapMode::Center, fui::Paint::solid(fui::Color::White));
     statusX = bIcon.x;
   }
   if (model.style != Style::Carousel) target.stroke(geometry.card, black, kBorder);

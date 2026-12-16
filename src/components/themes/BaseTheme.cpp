@@ -340,10 +340,13 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
   const bool wifiOn = false;
 #endif
   const bool btOn = SETTINGS.ble.enabled != 0;  // upstream 2.0 Bluetooth remotes opt-in
+  const int16_t strip = static_cast<int16_t>(std::max(metrics.batteryBarHeight, SETTINGS.clockShowInHeader ? 28 : 0));
+  const bool compactStatus = strip < 24;
   status.showWifi = wifiOn;
   status.showBluetooth = btOn;
-  if (wifiOn) status.wifiIcon = freeink::ui::bitmapFromIcon(icon_wifi_24);
-  if (btOn) status.bluetoothIcon = freeink::ui::bitmapFromIcon(icon_bluetooth_24);
+  if (wifiOn) status.wifiIcon = freeink::ui::bitmapFromIcon(compactStatus ? icon_header_wifi_20 : icon_header_wifi_24);
+  if (btOn)
+    status.bluetoothIcon = freeink::ui::bitmapFromIcon(compactStatus ? icon_header_bluetooth_20 : icon_header_bluetooth_24);
 
   const uint16_t percentage = powerManager.getBatteryPercentage();
   status.battery.percent = static_cast<uint8_t>(percentage > 100 ? 100 : percentage);
@@ -376,7 +379,6 @@ void BaseTheme::applyHeaderStatus(const GfxRenderer& renderer, freeink::ui::Head
   // the boxes are invisible and minTouchSize pads the tap target.
   constexpr int16_t headerButtonSize = 48;
   const int16_t bandHeight = static_cast<int16_t>(metrics.headerHeight);
-  const int16_t strip = static_cast<int16_t>(std::max(metrics.batteryBarHeight, SETTINGS.clockShowInHeader ? 28 : 0));
   const int titleFontId = uiScaleSpec().titleFontId;
   const int16_t opticalDrop =
       static_cast<int16_t>((renderer.getLineHeight(titleFontId) - renderer.getTextHeight(titleFontId)) / 2);
@@ -457,8 +459,8 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
       if (status.battery.label != nullptr) {
         batteryWidth += renderer.getTextWidth(SMALL_FONT_ID, status.battery.label) + status.battery.gap;
       }
-      if (status.showWifi) batteryWidth += 24 + 6;
-      if (status.showBluetooth) batteryWidth += 24 + 6;
+      if (status.showWifi && status.wifiIcon) batteryWidth += status.wifiIcon.width + 6;
+      if (status.showBluetooth && status.bluetoothIcon) batteryWidth += status.bluetoothIcon.width + 6;
       const int headerPadding = UITheme::getInstance().getMetrics().headerSidePadding;
       const int available = rect.width - headerPadding - batteryWidth - headerPadding;
       if (available > 0 && renderer.getTextWidth(spec.titleFontId, title, EpdFontFamily::BOLD) > available) {

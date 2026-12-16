@@ -6,7 +6,7 @@ inline void styleRows(freeink::ui::ListProps& p, bool boxed = false) {
   pixelui::styleList(p, true);
   p.rowHeight = 60;
   p.rowPaddingY = 4;
-  p.iconSize = 52;
+  p.iconSize = 40;
   p.textGap = 16;
   p.sidePadding = 18;
   p.labelText.font = 0;
@@ -34,9 +34,9 @@ inline void styleRows(freeink::ui::ListProps& p, bool boxed = false) {
     p.separatorPaint = freeink::ui::Paint::solid(freeink::ui::Color::Transparent);
   } else if (chrome::lightHeader) {
     // FORK: the Sticky's light settings rows keep their v1.4 density -- two
-    // lines of label and subtitle, a one-line value and 42 px icons -- so a
+    // lines of label and subtitle, a one-line value and 32 px icons -- so a
     // long Vietnamese row never grows a page off the bottom of the screen.
-    p.iconSize = 42;
+    p.iconSize = 32;
     p.labelText.font = 0;
     p.labelText.maxLines = 2;
     p.subtitleText.font = 4;

@@ -133,7 +133,7 @@ inline void styleBookRows(fui::ListProps& props, const fui::DrawTarget& target) 
 inline void lightRows(fui::ListProps& props) {
   props.rowHeight = 76;
   props.rowPaddingY = 10;
-  props.iconSize = 28;
+  props.iconSize = 32;
   props.labelText.maxLines = 2;
   props.labelText.bold = false;
   props.valueText.font = 3;

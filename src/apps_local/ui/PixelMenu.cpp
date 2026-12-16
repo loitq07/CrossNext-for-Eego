@@ -7,7 +7,7 @@
 #include <cstring>
 
 #include "../../../lib/GfxRenderer/ChromeRegion.h"
-#include "../../components/icons/listIcons.h"
+#include "../../components/icons/headerIcons.h"
 #include "BackButton.h"
 #include "FreeInkUIIcon.h"
 #include "FitText.h"
@@ -172,13 +172,13 @@ static fui::Rect paintHeader(fui::DrawTarget& target, const fui::DeviceContext& 
   if (model.wifi) {
     const int iconY = top + (72 - 24) / 2;
     const auto icon = fui::makeRect(right - 24, iconY, 24, 24);
-    target.bitmap(icon, freeink::ui::bitmapFromIcon(icon_wifi_24), fui::BitmapMode::Contain, fgPaint);
+    target.bitmap(icon, freeink::ui::bitmapFromIcon(icon_header_wifi_24), fui::BitmapMode::Center, fgPaint);
     right = icon.x - 8;
   }
   if (model.bluetooth) {
     const int iconY = top + (72 - 24) / 2;
     const auto icon = fui::makeRect(right - 24, iconY, 24, 24);
-    target.bitmap(icon, freeink::ui::bitmapFromIcon(icon_bluetooth_24), fui::BitmapMode::Contain, fgPaint);
+    target.bitmap(icon, freeink::ui::bitmapFromIcon(icon_header_bluetooth_24), fui::BitmapMode::Center, fgPaint);
     right = icon.x - 8;
   }
   if (model.trailingLabel) {

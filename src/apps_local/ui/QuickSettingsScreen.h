@@ -176,6 +176,96 @@ inline const freeink::Icon& icon(Shortcut shortcut, bool on = true, bool right =
   }
   return light;
 }
+inline const freeink::Icon& pickQuickIcon(int size, const freeink::Icon& i24, const freeink::Icon& i32,
+                                          const freeink::Icon& i40, const freeink::Icon& i48) {
+  return size <= 24 ? i24 : (size <= 32 ? i32 : (size <= 40 ? i40 : i48));
+}
+inline const freeink::Icon& iconForSize(Shortcut shortcut, int size, bool on = true, bool right = false,
+                                        bool plugins = false) {
+  switch (shortcut) {
+    case Shortcut::Dark:
+      return pickQuickIcon(size, settingsicons::ContrastIcon24, settingsicons::ContrastIcon32,
+                           settingsicons::ContrastIcon40, settingsicons::ContrastIcon48);
+    case Shortcut::Sleep:
+      return pickQuickIcon(size, settingsicons::QuickMoonIcon24, settingsicons::QuickMoonIcon32,
+                           settingsicons::QuickMoonIcon40, settingsicons::QuickMoonIcon48);
+    case Shortcut::Refresh:
+    case Shortcut::Restart:
+      return pickQuickIcon(size, settingsicons::QuickRefreshIcon24, settingsicons::QuickRefreshIcon32,
+                           settingsicons::QuickRefreshIcon40, settingsicons::QuickRefreshIcon48);
+    case Shortcut::Rotate:
+      return right ? pickQuickIcon(size, settingsicons::QuickRotateRightIcon24, settingsicons::QuickRotateRightIcon32,
+                                   settingsicons::QuickRotateRightIcon40, settingsicons::QuickRotateRightIcon48)
+                   : pickQuickIcon(size, settingsicons::QuickRotateIcon24, settingsicons::QuickRotateIcon32,
+                                   settingsicons::QuickRotateIcon40, settingsicons::QuickRotateIcon48);
+    case Shortcut::Light:
+      return on ? pickQuickIcon(size, settingsicons::QuickLightIcon24, settingsicons::QuickLightIcon32,
+                                settingsicons::QuickLightIcon40, settingsicons::QuickLightIcon48)
+                : pickQuickIcon(size, settingsicons::QuickLightOffIcon24, settingsicons::QuickLightOffIcon32,
+                                settingsicons::QuickLightOffIcon40, settingsicons::QuickLightOffIcon48);
+    case Shortcut::Warm:
+      return on ? pickQuickIcon(size, settingsicons::QuickWarmIcon24, settingsicons::QuickWarmIcon32,
+                                settingsicons::QuickWarmIcon40, settingsicons::QuickWarmIcon48)
+                : pickQuickIcon(size, settingsicons::QuickWarmOffIcon24, settingsicons::QuickWarmOffIcon32,
+                                settingsicons::QuickWarmOffIcon40, settingsicons::QuickWarmOffIcon48);
+    case Shortcut::Wifi:
+      return pickQuickIcon(size, settingsicons::QuickWifiIcon24, settingsicons::QuickWifiIcon32,
+                           settingsicons::QuickWifiIcon40, settingsicons::QuickWifiIcon48);
+    case Shortcut::Bluetooth:
+      return pickQuickIcon(size, settingsicons::QuickBluetoothIcon24, settingsicons::QuickBluetoothIcon32,
+                           settingsicons::QuickBluetoothIcon40, settingsicons::QuickBluetoothIcon48);
+    case Shortcut::Lock:
+      return pickQuickIcon(size, settingsicons::TouchIcon24, settingsicons::TouchIcon32, settingsicons::TouchIcon40,
+                           settingsicons::TouchIcon48);
+    case Shortcut::Off:
+      return pickQuickIcon(size, settingsicons::QuickPowerIcon24, settingsicons::QuickPowerIcon32,
+                           settingsicons::QuickPowerIcon40, settingsicons::QuickPowerIcon48);
+    case Shortcut::KeySound:
+      return on ? pickQuickIcon(size, settingsicons::QuickKeySoundIcon24, settingsicons::QuickKeySoundIcon32,
+                                settingsicons::QuickKeySoundIcon40, settingsicons::QuickKeySoundIcon48)
+                : pickQuickIcon(size, settingsicons::QuickKeySoundOffIcon24, settingsicons::QuickKeySoundOffIcon32,
+                                settingsicons::QuickKeySoundOffIcon40, settingsicons::QuickKeySoundOffIcon48);
+    case Shortcut::Tilt:
+      return pickQuickIcon(size, settingsicons::QuickTiltIcon24, settingsicons::QuickTiltIcon32,
+                           settingsicons::QuickTiltIcon40, settingsicons::QuickTiltIcon48);
+    case Shortcut::Screenshot:
+      return pickQuickIcon(size, settingsicons::QuickScreenshotIcon24, settingsicons::QuickScreenshotIcon32,
+                           settingsicons::QuickScreenshotIcon40, settingsicons::QuickScreenshotIcon48);
+    case Shortcut::Files:
+      return homeicons::Folder(size);
+    case Shortcut::Library:
+      return homeicons::Library(size);
+    case Shortcut::ReadLater:
+      return size <= 48 ? extra_notes_32 : extra_notes_64;
+    case Shortcut::Transfer:
+      return homeicons::Send(size);
+    case Shortcut::Stats:
+      return homeicons::Stats(size);
+    case Shortcut::Games:
+      return homeicons::Games(size);
+    case Shortcut::Apps:
+      return homeicons::Apps(size);
+    case Shortcut::Services:
+      if (plugins) return size <= 24 ? icon_blocks_24 : (size <= 32 ? icon_blocks_32 : homeicons::Plugins(size));
+      return pickQuickIcon(size, settingsrowart::GlobeIcon24, settingsrowart::GlobeIcon32,
+                           settingsrowart::GlobeIcon40, settingsrowart::GlobeIcon48);
+    case Shortcut::Settings:
+      return homeicons::Settings(size);
+    case Shortcut::UsbDrive:
+      return size <= 24 ? icon_usb_24 : icon_usb_32;
+    case Shortcut::AppStore:
+      return size <= 24 ? icon_download_24 : icon_download_32;
+    case Shortcut::AppShortcut0:
+    case Shortcut::AppShortcut1:
+    case Shortcut::AppShortcut2:
+    case Shortcut::AppShortcut3:
+      return homeicons::Apps(size);
+    case Shortcut::Count:
+      break;
+  }
+  return pickQuickIcon(size, settingsicons::QuickLightIcon24, settingsicons::QuickLightIcon32,
+                       settingsicons::QuickLightIcon40, settingsicons::QuickLightIcon48);
+}
 enum : fui::ActionId {
   Brightness = 1,
   Warmth,
@@ -382,9 +472,10 @@ void slider(Screen& screen, const Model& model, Work& work, fui::Rect box, bool 
     screen.frame().hit(band, action, value, fui::InputTouch | fui::InputDrag);
     return;
   }
-  const auto& controlIcon = icon(warmth ? Shortcut::Warm : Shortcut::Light, warmth ? model.warmth > 0 : model.lightOn);
+  const auto& controlIcon =
+      iconForSize(warmth ? Shortcut::Warm : Shortcut::Light, 40, warmth ? model.warmth > 0 : model.lightOn);
   screen.target().bitmap(fui::makeRect(box.x, box.y, 44, 44), fui::bitmapFromIcon(controlIcon),
-                         fui::BitmapMode::Contain);
+                         fui::BitmapMode::Center);
   pixelui::copyCaps(work.label, sizeof(work.label), warmth ? tr(STR_WARMTH) : tr(STR_BRIGHTNESS));
   pixelui::text(screen.target(), fui::makeRect(box.x + 44, box.y, box.width - 118, 40), work.label, pixelui::kSmall);
   std::snprintf(work.label, sizeof(work.label), "%d%%", value);
@@ -459,7 +550,7 @@ void drawTileRow(Screen& screen, const Model& model, Work& work, fui::Rect tiles
   const int size =
       chrome::lightHeader ? (rowHeight < 92 ? 38 : 44)
                           : std::min(96, std::max(36, rowHeight - (rowHeight < 105 ? 46 : 54)));
-  const int iconSize = chrome::lightHeader ? (size < 44 ? 26 : 30) : (size < 54 ? 32 : size < 68 ? 40 : 48);
+  const int iconSize = chrome::lightHeader ? (size < 44 ? 24 : 32) : (size < 54 ? 32 : size < 68 ? 40 : 48);
   const int captionGap = rowHeight < 105 ? 4 : 6;
   const int captionH = rowHeight < 105 ? 40 : 46;
   for (int n = 0; n < count; ++n) {
@@ -469,11 +560,12 @@ void drawTileRow(Screen& screen, const Model& model, Work& work, fui::Rect tiles
     const auto* custom = (appIdx >= 0 && appIdx < kAppShortcutCount) ? &model.appShortcuts[appIdx] : nullptr;
     work.button = {};
     work.button.styles = pixelui::buttonStyles();
-    const auto& tileIcon = (custom && custom->icon)
-                               ? *custom->icon
-                               : icon(shortcut, isShortcutIconOn(shortcut, model), model.rotateRight, model.plugins);
+    const auto& tileIcon =
+        (custom && custom->icon)
+            ? *custom->icon
+            : iconForSize(shortcut, iconSize, isShortcutIconOn(shortcut, model), model.rotateRight, model.plugins);
     work.button.icon = fui::bitmapFromIcon(tileIcon);
-    work.button.iconSize = iconSize;
+    work.button.iconSize = (custom && custom->icon && work.button.icon.width > size - 4) ? iconSize : 0;
     if (chrome::lightHeader) {
       work.button.styles = lightui::controlStyles(true);
       if (shortcut == Shortcut::Light || shortcut == Shortcut::Warm) {
@@ -623,8 +715,10 @@ void build(Screen& screen, const Model& model, Work& work) {
                 chrome::lightHeader ? 0 : 3, fui::Color::Black, fui::TextAlign::Right);
   statusbattery::draw(screen.target(), battery, model.battery, model.charging, fui::Color::Black);
   if (model.wifiConnected) {
-    const auto glyph = fui::makeRect(wifi.x + 2, wifi.y + (wifi.height - 40) / 2, 40, 40);
-    screen.target().bitmap(glyph, fui::bitmapFromIcon(icon(Shortcut::Wifi)), fui::BitmapMode::Contain);
+    const int wifiSize = chrome::lightHeader ? 24 : 32;
+    const auto glyph =
+        fui::makeRect(wifi.x + (wifi.width - wifiSize) / 2, wifi.y + (wifi.height - wifiSize) / 2, wifiSize, wifiSize);
+    screen.target().bitmap(glyph, fui::bitmapFromIcon(iconForSize(Shortcut::Wifi, wifiSize)), fui::BitmapMode::Center);
     screen.frame().hit(wifi, WifiSettings, 0, fui::InputTouch);
   }
   if (bluetooth) {
@@ -730,10 +824,10 @@ void build(Screen& screen, const Model& model, Work& work) {
     screen.target().line({int16_t(x), int16_t(y - 5)}, {int16_t(x + 20), int16_t(y + 5)}, 4, ink);
   }
   if (screen.device().hasTouch) {
-    static constexpr freeink::Icon customize{64, 64, 32, settingsicons::SlidersBits};
+    const auto& customize = chrome::lightHeader ? settingsicons::Sliders32 : settingsicons::Sliders40;
     const auto adjust = fui::makeRect(g.header.right() - 44, footerY, 44, footerH);
     const auto glyph = fui::makeRect(adjust.x + 2, adjust.y + (adjust.height - 40) / 2, 40, 40);
-    screen.target().bitmap(glyph, fui::bitmapFromIcon(customize), fui::BitmapMode::Contain);
+    screen.target().bitmap(glyph, customize, fui::BitmapMode::Center);
     screen.frame().hit(adjust, Customize, 0, fui::InputTouch);
   }
 }

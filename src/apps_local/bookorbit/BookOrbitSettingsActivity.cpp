@@ -271,8 +271,9 @@ SettingsActivity::SettingsActivity(GfxRenderer& renderer, MappedInputManager& in
                                      StrId::STR_BOOKORBIT_SYNC_WAKE,
                                      StrId::STR_BOOKORBIT_SYNC_NOW};
   static constexpr fui::BitmapRef icons[] = {
-      settingsicons::Servers, settingsicons::BookInfo, settingsicons::Lock,  settingsicons::Wifi, settingsicons::Books,
-      settingsrowart::Folder, settingsicons::Sliders,  settingsrowart::Moon, settingsicons::Wake, settingsicons::Sync};
+      settingsicons::Servers32,  settingsicons::BookInfo32, settingsicons::Lock32,    settingsicons::Wifi32,
+      settingsicons::Books32,    settingsrowart::Folder32,  settingsicons::Sliders32, settingsrowart::Moon32,
+      settingsicons::Wake32,     settingsicons::Sync32};
   static_assert(std::size(labels) == ROW_COUNT && std::size(icons) == ROW_COUNT);
   for (int i = 0; i < ROW_COUNT; ++i) {
     rows[i].label = I18N.get(labels[i]);

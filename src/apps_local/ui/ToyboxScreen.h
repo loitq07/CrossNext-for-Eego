@@ -32,6 +32,7 @@
 #include <Icon.h>
 
 #include "../../../lib/GfxRenderer/RevealedInteractions.h"
+#include "../../components/icons/headerIcons.h"
 #include "../../components/icons/listIcons.h"
 #include "BackButton.h"
 #include "ToyboxText.h"
@@ -431,13 +432,13 @@ inline void headerBand(Screen& screen, const freeink::ui::HeaderProps& props) {
     if (battery.wifi) {
       const int wIconY = ink.y + (ink.height - 24) / 2;
       const auto wIcon = fui::makeRect(right - 8 - 24, wIconY, 24, 24);
-      screen.target().bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_wifi_24), fui::BitmapMode::Contain, fgPaint);
+      screen.target().bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_header_wifi_24), fui::BitmapMode::Center, fgPaint);
       right = wIcon.x;
     }
     if (battery.bluetooth) {
       const int bIconY = ink.y + (ink.height - 24) / 2;
       const auto bIcon = fui::makeRect(right - 8 - 24, bIconY, 24, 24);
-      screen.target().bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_bluetooth_24), fui::BitmapMode::Contain, fgPaint);
+      screen.target().bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_header_bluetooth_24), fui::BitmapMode::Center, fgPaint);
       right = bIcon.x;
     }
   }

@@ -1,9 +1,10 @@
 # Home icon sources
 
-The seven PNGs are the artwork supplied for CrossNext's Home menu. Their decoded
-RGBA pixels are preserved; ancillary metadata is omitted. A same-named PNG takes
-precedence over the older SVG when generating `src/apps_local/ui/HomeIcons.h`.
+The `*.svg` files (`viewBox="0 0 24 24"`) are the vector artwork for CrossNext's
+Home menu. They rasterize directly at exact display sizes (`24`, `32`, `40`,
+`48`, `64`) without crop-and-thumbnail distortion so runtime controls draw 1:1
+pixel-aligned masks.
 
-Run `python tools_local/navigation_art/generate_home.py` after changing a source.
-It composites transparency over white and creates monochrome masks at the menu's
-display sizes. Device rendering reads those flash masks; it does not decode PNGs.
+Run `python tools_local/navigation_art/generate_home.py` after changing an SVG
+to regenerate `src/apps_local/ui/HomeIcons.h`. Device rendering reads those flash
+masks; it does not decode SVGs or PNGs.

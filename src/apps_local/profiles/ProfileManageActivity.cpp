@@ -61,7 +61,7 @@ void ProfileManageActivity::rebuildRows() {
     }
     rowItems_[i].label = profiles::displayName(p);
     rowItems_[i].value = rowValues_[i].c_str();
-    rowItems_[i].icon = p.hasPin() ? settingsicons::Lock : settingsicons::Home;
+    rowItems_[i].icon = p.hasPin() ? settingsicons::Lock40 : settingsicons::Home40;
     rowItems_[i].actionValue = static_cast<int16_t>(i);
   }
 
@@ -71,21 +71,21 @@ void ProfileManageActivity::rebuildRows() {
     rowValues_[newIdx] = tr(STR_PROFILE_FULL);
     rowItems_[newIdx].value = rowValues_[newIdx].c_str();
   }
-  rowItems_[newIdx].icon = settingsicons::Sliders;
+  rowItems_[newIdx].icon = settingsicons::Sliders40;
   rowItems_[newIdx].actionValue = static_cast<int16_t>(newIdx);
 
   const size_t bootIdx = profileCount + 1;
   rowItems_[bootIdx].label = tr(STR_PROFILE_PROMPT_BOOT);
   rowItems_[bootIdx].toggle = true;
   rowItems_[bootIdx].toggleChecked = reg.promptOnBoot;
-  rowItems_[bootIdx].icon = settingsicons::Wake;
+  rowItems_[bootIdx].icon = settingsicons::Wake40;
   rowItems_[bootIdx].actionValue = static_cast<int16_t>(bootIdx);
 
   const size_t wakeIdx = profileCount + 2;
   rowItems_[wakeIdx].label = tr(STR_PROFILE_LOCK_WAKE);
   rowItems_[wakeIdx].toggle = true;
   rowItems_[wakeIdx].toggleChecked = reg.lockOnWake;
-  rowItems_[wakeIdx].icon = settingsicons::Lock;
+  rowItems_[wakeIdx].icon = settingsicons::Lock40;
   rowItems_[wakeIdx].actionValue = static_cast<int16_t>(wakeIdx);
 }
 

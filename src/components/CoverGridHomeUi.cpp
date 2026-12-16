@@ -36,12 +36,7 @@
 #include "apps_local/library/LibraryLoadingNotice.h"
 #include "apps_local/ui/StatusBattery.h"
 #include "icons/book.h"
-#include "icons/folder.h"
-#include "icons/library.h"
-#include "icons/listIcons.h"
-#include "icons/settings2.h"
-#include "icons/shelfIcons.h"  // fork-local seam
-#include "icons/transfer.h"
+#include "icons/headerIcons.h"
 #include "util/BookProgress.h"
 #include "util/ReadingTimeMemo.h"
 
@@ -344,12 +339,12 @@ void CoverGridHomeUi::drawLicorice(UiScreen& screen) {
   }
   if (shelfStatus.status.showWifi) {
     const auto wIcon = fui::makeRect(statusLeft - 6 - 20, safe.y + 12, 20, 20);
-    target.bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_wifi_24), fui::BitmapMode::Contain, paper);
+    target.bitmap(wIcon, freeink::ui::bitmapFromIcon(icon_header_wifi_20), fui::BitmapMode::Center, paper);
     statusLeft = wIcon.x;
   }
   if (shelfStatus.status.showBluetooth) {
     const auto bIcon = fui::makeRect(statusLeft - 6 - 20, safe.y + 12, 20, 20);
-    target.bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_bluetooth_24), fui::BitmapMode::Contain, paper);
+    target.bitmap(bIcon, freeink::ui::bitmapFromIcon(icon_header_bluetooth_20), fui::BitmapMode::Center, paper);
     statusLeft = bIcon.x;
   }
   struct tm local{};
@@ -528,7 +523,7 @@ void CoverGridHomeUi::drawLicorice(UiScreen& screen) {
     const auto row = fui::makeRect(left + 10, top + n * rowHeight, panel.width - 20, rowHeight);
     const bool focus = selected == int(books->size()) + n;
     if (focus && !screen.device().hasTouch) target.fill(fui::makeRect(row.x, row.y + 10, 2, row.height - 20), ink);
-    const int iconSize = wide ? 26 : 32;
+    const int iconSize = wide ? 24 : 32;
     homeui::drawIcon(target, fui::makeRect(row.x + 12, row.y + (row.height - iconSize) / 2, iconSize, iconSize),
                      homemenu::icon(id));
     label(fui::makeRect(row.x + 54, row.y, row.width - 58, row.height), homemenu::label(id, hasPlugins), wide ? 0 : 1);
@@ -686,7 +681,7 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
     const int index = tab.value - static_cast<int>(self.books->size());
     const auto id = homemenu::visibleAt(index, self.hasOpds);
     if (const auto* item = homemenu::shortcutItem(id)) {
-      target.bitmap(iconRect, fui::bitmapFromIcon(*item->icon), fui::BitmapMode::Contain);
+      target.bitmap(iconRect, fui::bitmapFromIcon(*item->icon), fui::BitmapMode::Center);
       return true;
     }
     if (id == homemenu::Id::Count) return false;

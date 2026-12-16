@@ -86,14 +86,14 @@ void HiddenBooksActivity::provideRow(void* ctx, const uint16_t index, fui::ListI
     item.label = row.title.c_str();
     item.subtitle = row.parent.c_str();
     item.value = hidden ? tr(STR_HIDDEN_LABEL) : tr(STR_SHOWN_LABEL);
-    item.icon = row.isFolder ? settingsicons::FolderHidden
+    item.icon = row.isFolder ? settingsicons::FolderHidden32
                              : listIconFor(UITheme::getFileIcon(row.rawEntry), 32);
     item.actionValue = static_cast<int16_t>(index);
     return;
   }
   if (self->hasShowAllRow() && index == self->entries_.size()) {
     item.label = tr(STR_LIBRARY_SHOW_ALL);
-    item.icon = settingsicons::FolderHidden;
+    item.icon = settingsicons::FolderHidden32;
     item.actionValue = static_cast<int16_t>(index);
   }
 }
