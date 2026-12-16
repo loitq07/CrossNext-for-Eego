@@ -20,6 +20,18 @@
   <a href="#-license--attribution">License</a>
 </p>
 
+## Get a reTerminal Sticky
+
+CrossNext runs on the reTerminal Sticky from Seeed Studio. If you don't have one yet, you can get it here: [reTerminal Sticky on Seeed Studio](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html?sensecap_affiliate=ErLqLjn&referring_service=link). Use the code `F4YQTP65` at checkout for 5% off.
+
+Full disclosure: this is an affiliate link, so I earn a small commission if you buy through it, at no extra cost to you. It helps support CrossNext development. Thank you!
+
+### Mua reTerminal Sticky
+
+CrossNext chạy trên reTerminal Sticky của Seeed Studio. Nếu bạn chưa có máy, bạn có thể mua tại đây: [reTerminal Sticky trên Seeed Studio](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html?sensecap_affiliate=ErLqLjn&referring_service=link). Dùng mã `F4YQTP65` khi thanh toán để được giảm 5%.
+
+Nói rõ luôn cho minh bạch: đây là link affiliate, bạn mua qua link này thì mình được một khoản hoa hồng nhỏ, giá bạn trả không đổi. Khoản này giúp mình tiếp tục phát triển CrossNext. Cảm ơn bạn!
+
 ---
 
 ## 🌟 Credits & Acknowledgements
