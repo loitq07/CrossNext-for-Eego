@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Chọn font thẻ nhớ cho giao diện UI";
-    rowSubtitles_[0] = "Font tải về ở /fonts/ chọn được làm Font giao diện và font từng mục trong Cài đặt";
+    rowLabels_[0] = "1. Icon giao diện sắc nét 1:1 (v2.2.6)";
+    rowSubtitles_[0] = "Vẽ lại toàn bộ icon Home, Quick Settings, Cài đặt, Thư viện & Kệ từ vector 24x24";
 
-    rowLabels_[1] = "2. Ẩn sách, ứng dụng & trò chơi theo hồ sơ";
-    rowSubtitles_[1] = "Nhấn giữ sách/app để ẩn; xem lại tại Cài đặt → Thư viện → Sách đã ẩn";
+    rowLabels_[1] = "2. Xem README.md plugin có định dạng";
+    rowSubtitles_[1] = "Hiển thị tiêu đề, chữ đậm, danh sách, bảng và khối mã gọn đẹp khi xem hướng dẫn plugin";
 
-    rowLabels_[2] = "3. Vùng chạm 3x3 & mẫu Chạm bất kỳ (Trang sau)";
-    rowSubtitles_[2] = "Cài đặt → Điều khiển → Vùng chạm: gán từng ô 3x3 hoặc chọn mẫu có sẵn";
+    rowLabels_[2] = "3. Font thẻ nhớ UI & ẩn sách/app theo hồ sơ";
+    rowSubtitles_[2] = "Chọn font /fonts/ cho giao diện; nhấn giữ sách hoặc ứng dụng để ẩn theo từng hồ sơ";
 
-    rowLabels_[3] = "4. Ứng dụng Thời Tiết nâng cấp (v2.2.4 beta)";
-    rowSubtitles_[3] = "Icon e-ink mới, tab 24 Giờ & Chi tiết, dải nhiệt độ 5 ngày và tìm kiếm thành phố";
+    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết mới";
+    rowSubtitles_[3] = "Tuỳ biến 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) và Thời Tiết v2.2.4+";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
