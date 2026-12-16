@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include <FreeInkUIIcon.h>
 #include <GfxRenderer.h>
+#include <FsHelpers.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <JsonListParser.h>
@@ -28,7 +29,7 @@
 #include "HapticFeedback.h"
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
-#include "activities/reader/DictionaryDefinitionActivity.h"  // plain-text README viewer
+#include "activities/reader/DictionaryDefinitionActivity.h"  // README viewer
 #include "activities/settings/PluginHubInstallActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/DetailsActivity.h"
@@ -44,6 +45,7 @@
 #include <LibraryBuilder.h>
 #include "util/BookCacheUtils.h"
 #include "util/FirmwareIdentity.h"
+#include "util/MarkdownToHtml.h"
 #include "util/PluginEvents.h"
 #include "util/PluginHttp.h"
 #include "util/PluginLocations.h"
@@ -1910,7 +1912,13 @@ void PluginCatalogActivity::openReadme(const std::string& path, const std::strin
             path.c_str());
     return;
   }
-  auto viewer = makeUniqueNoThrow<DictionaryDefinitionActivity>(renderer, mappedInput, title, std::move(text));
+  // README.md is Markdown: lay it out styled (headings, bold, lists) instead
+  // of showing the raw `**` and `###` markers. Past the viewer's styled-HTML
+  // cap it still degrades to clean plain text, never to Markdown syntax.
+  const bool markdownReadme = FsHelpers::hasMarkdownExtension(path);
+  if (markdownReadme) text = markdown::toHtml(text);
+  auto viewer =
+      makeUniqueNoThrow<DictionaryDefinitionActivity>(renderer, mappedInput, title, std::move(text), markdownReadme);
   if (!viewer) {
     LOG_ERR("PCAT", "OOM: README viewer");
     return;
