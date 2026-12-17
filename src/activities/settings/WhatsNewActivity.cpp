@@ -37,8 +37,8 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Icon giao diện sắc nét 1:1 (v2.2.6)";
-    rowSubtitles_[0] = "Vẽ lại toàn bộ icon Home, Quick Settings, Cài đặt, Thư viện & Kệ từ vector 24x24";
+    rowLabels_[0] = "1. Cân đối tỉ lệ & nét icon (v2.2.7)";
+    rowSubtitles_[0] = "Icon PET, Apps, Home, Quick Settings và Cài đặt đồng đều kích thước và nét vẽ";
 
     rowLabels_[1] = "2. Xem README.md plugin có định dạng";
     rowSubtitles_[1] = "Hiển thị tiêu đề, chữ đậm, danh sách, bảng và khối mã gọn đẹp khi xem hướng dẫn plugin";

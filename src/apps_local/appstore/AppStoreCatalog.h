@@ -53,7 +53,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "minesweeper", "MINESWEEPER", "Dò Mìn",
     "Classic grid minefield", "Trò chơi dò mìn kinh điển",
-    StoreCategory::Games, "/games", "minesweeper.elf", 133424, "130.3 KB", true
+    StoreCategory::Games, "/games", "minesweeper.elf", 133448, "130.3 KB", true
   },
   {
     "picross", "PICROSS", "Picross",
@@ -63,7 +63,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "sudoku", "SUDOKU", "Sudoku",
     "Number logic grid puzzle", "Giải đố điền số Sudoku",
-    StoreCategory::Games, "/games", "sudoku.elf", 133180, "130.1 KB", true
+    StoreCategory::Games, "/games", "sudoku.elf", 133204, "130.1 KB", true
   },
   {
     "wordle", "WORDLE", "Đoán Từ",
@@ -73,7 +73,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "connectfour", "CONNECT FOUR", "Nối 4 Điểm",
     "Drop & connect 4 discs", "Cờ nối 4 điểm đối kháng",
-    StoreCategory::Games, "/games", "connectfour.elf", 121932, "119.1 KB", true
+    StoreCategory::Games, "/games", "connectfour.elf", 122012, "119.2 KB", true
   },
   {
     "checkers", "CHECKERS", "Cờ Đam",
@@ -83,12 +83,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "battleship", "BATTLESHIP", "Bắn Tàu",
     "Naval fleet combat", "Bắn tàu chiến hải quân",
-    StoreCategory::Games, "/games", "battleship.elf", 124384, "121.5 KB", true
+    StoreCategory::Games, "/games", "battleship.elf", 124440, "121.5 KB", true
   },
   {
     "othello", "OTHELLO", "Cờ Lật",
     "Reversi disc-flipping", "Cờ lật Othello Reversi",
-    StoreCategory::Games, "/games", "othello.elf", 138560, "135.3 KB", true
+    StoreCategory::Games, "/games", "othello.elf", 138640, "135.4 KB", true
   },
   {
     "chess", "CHESS", "Cờ Vua",
@@ -108,12 +108,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "solitaire", "SOLITAIRE", "Xếp Bài",
     "Klondike solitaire", "Xếp bài Solitaire",
-    StoreCategory::Games, "/games", "solitaire.elf", 153176, "149.6 KB", true
+    StoreCategory::Games, "/games", "solitaire.elf", 153228, "149.6 KB", true
   },
   {
     "hearts", "HEARTS", "Bài Hearts",
     "Card game Hearts", "Đánh bài Hearts",
-    StoreCategory::Games, "/games", "hearts.elf", 140600, "137.3 KB", true
+    StoreCategory::Games, "/games", "hearts.elf", 140724, "137.4 KB", true
   },
   {
     "murdle", "MURDLE", "Murdle",
@@ -128,12 +128,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "pet", "PET", "Thú Cưng",
     "Virtual pet that grows as you read", "Thú cưng lớn lên theo việc đọc sách",
-    StoreCategory::Apps, "/apps", "pet.elf", 420200, "410.4 KB", true
+    StoreCategory::Apps, "/apps", "pet.elf", 420164, "410.3 KB", true
   },
   {
     "readingquest", "READING QUEST", "Hành Trình Đọc",
     "Gamified reading adventure", "Phiêu lưu nhập vai từ việc đọc sách",
-    StoreCategory::Apps, "/apps", "readingquest.elf", 390036, "380.9 KB", true
+    StoreCategory::Apps, "/apps", "readingquest.elf", 390272, "381.1 KB", true
   },
   {
     "habits", "HABITS", "Thói Quen",
@@ -163,37 +163,37 @@ inline const StoreItem kStoreItems[] = {
   {
     "connections", "CONNECTIONS", "Connections",
     "Find groups of 4 words", "Tìm nhóm 4 từ liên kết",
-    StoreCategory::Games, "/games", "connections.elf", 117800, "115.0 KB", true
+    StoreCategory::Games, "/games", "connections.elf", 117880, "115.1 KB", true
   },
   {
     "knucklebones", "KNUCKLEBONES", "Cờ Xương",
     "Dice placement duel", "Đấu xúc xắc chiến thuật",
-    StoreCategory::Games, "/games", "knucklebones.elf", 115076, "112.4 KB", true
+    StoreCategory::Games, "/games", "knucklebones.elf", 115356, "112.7 KB", true
   },
   {
     "yahtzee", "YAHTZEE", "Yahtzee",
     "Classic dice score sheet", "Đổ xúc xắc tính điểm Yahtzee",
-    StoreCategory::Games, "/games", "yahtzee.elf", 119724, "116.9 KB", true
+    StoreCategory::Games, "/games", "yahtzee.elf", 120420, "117.6 KB", true
   },
   {
     "seasalt", "SEA SALT", "Sea Salt & Paper",
     "Origami card combo game", "Trò chơi thẻ bài Origami",
-    StoreCategory::Games, "/games", "seasalt.elf", 159564, "155.8 KB", true
+    StoreCategory::Games, "/games", "seasalt.elf", 159804, "156.1 KB", true
   },
   {
     "toybattle", "TOY BATTLE", "Toy Battle",
     "Mini tactics board game", "Chiến thuật bàn cờ thu nhỏ",
-    StoreCategory::Games, "/games", "toybattle.elf", 203644, "198.9 KB", true
+    StoreCategory::Games, "/games", "toybattle.elf", 204208, "199.4 KB", true
   },
   {
     "trivia", "TRIVIA", "Đố Vui",
     "Trivia questions quiz", "Câu hỏi đố vui kiến thức",
-    StoreCategory::Games, "/games", "trivia.elf", 111532, "108.9 KB", true
+    StoreCategory::Games, "/games", "trivia.elf", 111644, "109.0 KB", true
   },
   {
     "underhand", "UNDERHAND", "Underhand",
     "Cultist card management game", "Quản lý thẻ bài giáo phái bí ẩn",
-    StoreCategory::Games, "/games", "underhand.elf", 416076, "406.3 KB", true
+    StoreCategory::Games, "/games", "underhand.elf", 416192, "406.4 KB", true
   },
   {
     "wavelength", "WAVELENGTH", "Wavelength",
@@ -203,27 +203,27 @@ inline const StoreItem kStoreItems[] = {
   {
     "forehead", "FOREHEAD", "Đoán Chữ",
     "Party word guessing game", "Trò chơi đoán từ trên trán",
-    StoreCategory::Games, "/games", "forehead.elf", 161732, "157.9 KB", true
+    StoreCategory::Games, "/games", "forehead.elf", 161756, "158.0 KB", true
   },
   {
     "insider", "INSIDER", "Kẻ Nội Gián",
     "Secret word deduction party game", "Trò chơi suy luận kẻ nội gián",
-    StoreCategory::Games, "/games", "insider.elf", 100400, "98.0 KB", true
+    StoreCategory::Games, "/games", "insider.elf", 100516, "98.2 KB", true
   },
   {
     "xkcd", "XKCD", "Truyện XKCD",
     "XKCD offline webcomics reader", "Đọc truyện tranh XKCD offline",
-    StoreCategory::Apps, "/apps", "xkcd.elf", 115028, "112.3 KB", true
+    StoreCategory::Apps, "/apps", "xkcd.elf", 115052, "112.4 KB", true
   },
   {
     "hackernews", "HACKER NEWS", "Hacker News",
     "Tech news & discussion reader", "Đọc tin tức công nghệ Hacker News",
-    StoreCategory::Apps, "/apps", "hackernews.elf", 140076, "136.8 KB", true
+    StoreCategory::Apps, "/apps", "hackernews.elf", 140196, "136.9 KB", true
   },
   {
     "wikipedia", "WIKIPEDIA", "Wikipedia",
     "Offline Wikipedia article reader", "Đọc bách khoa toàn thư Wikipedia",
-    StoreCategory::Apps, "/apps", "wikipedia.elf", 145352, "141.9 KB", true
+    StoreCategory::Apps, "/apps", "wikipedia.elf", 145432, "142.0 KB", true
   },
   {
     "dice", "DICE", "Xúc Xắc",
