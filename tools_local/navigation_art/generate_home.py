@@ -14,7 +14,7 @@ import resvg_py
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'assets_local/home-icons'
 OUTPUT = ROOT / 'src/apps_local/ui/HomeIcons.h'
-VECTOR_THRESHOLD = 140
+VECTOR_THRESHOLD = 135
 LEGACY_THRESHOLD = 160
 
 

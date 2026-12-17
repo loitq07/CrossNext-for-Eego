@@ -10,7 +10,7 @@ import resvg_py
 from PIL import Image
 
 root = Path(__file__).resolve().parents[2]
-VECTOR_THRESHOLD = 140
+VECTOR_THRESHOLD = 135
 PNG_THRESHOLD = 180
 ICON_SIZES = (24, 32, 40, 48, 64)
 ROWART_EXTENTS = {24: 20, 32: 26, 40: 34, 48: 40, 64: 44}

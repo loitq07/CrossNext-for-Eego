@@ -16,8 +16,8 @@ inline constexpr StrId homeNames[] = {StrId::STR_CAT_DISPLAY,           StrId::S
                                       StrId::STR_SETTINGS_DEVICE,       StrId::STR_SETTINGS_APPEARANCE};
 inline void homeRow(int i, freeink::ui::ListItem& item) {
   static constexpr freeink::ui::BitmapRef icons[] = {
-      settingsrowart::Display32, settingsicons::Book32, settingsrowart::Hand32, settingsrowart::Folder32,
-      settingsicons::Wifi32,     settingsrowart::Gear32, settingsrowart::Info32, settingsrowart::Grid32};
+      settingsrowart::Display32, settingsrowart::Book32, settingsrowart::Hand32, settingsrowart::Folder32,
+      settingsrowart::Wifi32,    settingsrowart::Gear32, settingsrowart::Info32, settingsrowart::Grid32};
   item = {};
   item.label = I18N.get(homeNames[i]);
   item.icon = icons[i];

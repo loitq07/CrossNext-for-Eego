@@ -9,6 +9,7 @@
 
 #include "../../components/icons/headerIcons.h"
 #include "../ui/HomeIcons.h"
+#include "../ui/NavigationIcons.h"
 #include "../ui/PixelText.h"
 #include "../ui/StatusBattery.h"
 #include "../ui/ToyboxTokens.h"
@@ -267,7 +268,10 @@ void drawMenuRow(fui::DrawTarget& target, const Model& model, const Layout& geom
                          ? fui::makeRect(row.x + (row.width - size) / 2, row.y + (row.height - size) / 2, size, size)
                          : fui::makeRect(row.x + (row.width - 40) / 2, row.y + 6, 40, 40);
     if (selected) target.fill(art.inset(fui::Insets{-6, -6, -6, -6}), black, 5);
-    if (model.rows[n].shortcutIcon.data)
+    if (model.rows[n].shortcutSource)
+      target.bitmap(art, fui::bitmapFromIcon(navicons::forSize(*model.rows[n].shortcutSource, size)),
+                    fui::BitmapMode::Center, selected ? white : black);
+    else if (model.rows[n].shortcutIcon.data)
       target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Center, selected ? white : black);
     else
       icon(target, art, model.rows[n].icon, selected);
@@ -293,7 +297,10 @@ void drawMenuRow(fui::DrawTarget& target, const Model& model, const Layout& geom
   }
   if (selected) target.fill(row, black);
   const auto art = fui::makeRect(row.x + 20, row.y + (row.height - 40) / 2, 40, 40);
-  if (model.rows[n].shortcutIcon.data)
+  if (model.rows[n].shortcutSource)
+    target.bitmap(art, fui::bitmapFromIcon(navicons::forSize(*model.rows[n].shortcutSource, 40)),
+                  fui::BitmapMode::Center, selected ? white : black);
+  else if (model.rows[n].shortcutIcon.data)
     target.bitmap(art, model.rows[n].shortcutIcon, fui::BitmapMode::Center, selected ? white : black);
   else
     icon(target, art, model.rows[n].icon, selected);

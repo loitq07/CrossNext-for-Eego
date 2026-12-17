@@ -246,7 +246,7 @@ inline const freeink::Icon& iconForSize(Shortcut shortcut, int size, bool on = t
     case Shortcut::Apps:
       return homeicons::Apps(size);
     case Shortcut::Services:
-      if (plugins) return size <= 24 ? icon_blocks_24 : (size <= 32 ? icon_blocks_32 : homeicons::Plugins(size));
+      if (plugins) return homeicons::Plugins(size);
       return pickQuickIcon(size, settingsrowart::GlobeIcon24, settingsrowart::GlobeIcon32,
                            settingsrowart::GlobeIcon40, settingsrowart::GlobeIcon48);
     case Shortcut::Settings:

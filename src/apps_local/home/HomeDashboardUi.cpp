@@ -99,7 +99,9 @@ bool HomeDashboardUi::draw(const RecentBook* book, bool librarySlot, bool plugin
     addRow(homemenu::label(id, plugins), homemenu::icon(id));
     auto& row = model.rows[model.count - 1];
     row.shortcutIcon = {};
+    row.shortcutSource = nullptr;
     if (const auto* entry = homemenu::shortcutItem(id)) {
+      row.shortcutSource = entry->icon;
       row.shortcutIcon = fui::bitmapFromIcon(*entry->icon);
       row.brief[0] = '\0';
     }

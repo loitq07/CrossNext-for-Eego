@@ -27,6 +27,7 @@
 #include "../apps_local/home/HomeScreen.h"
 #include "../apps_local/home/LicoriceLayout.h"
 #include "../apps_local/reading/ReadingStatsStore.h"
+#include "../apps_local/ui/NavigationIcons.h"
 #include "../apps_local/ui/PixelText.h"
 #include "../apps_local/ui/ToyboxFonts.h"
 #include "../util/DateFormat.h"
@@ -681,7 +682,8 @@ void CoverGridHomeUi::drawTabs(UiScreen& screen, fui::Rect rect) {
     const int index = tab.value - static_cast<int>(self.books->size());
     const auto id = homemenu::visibleAt(index, self.hasOpds);
     if (const auto* item = homemenu::shortcutItem(id)) {
-      target.bitmap(iconRect, fui::bitmapFromIcon(*item->icon), fui::BitmapMode::Center);
+      target.bitmap(iconRect, fui::bitmapFromIcon(navicons::forSize(*item->icon, self.tabs.iconSize)),
+                    fui::BitmapMode::Center);
       return true;
     }
     if (id == homemenu::Id::Count) return false;

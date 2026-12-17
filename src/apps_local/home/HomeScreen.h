@@ -4,6 +4,10 @@
 
 #include <cstddef>
 
+namespace freeink {
+struct Icon;
+}
+
 namespace homeui {
 namespace fui = freeink::ui;
 
@@ -15,6 +19,7 @@ struct Row {
   char brief[32]{};
   Icon icon = Icon::Files;
   fui::BitmapRef shortcutIcon{};
+  const freeink::Icon* shortcutSource = nullptr;
 };
 struct Model {
   Style style = Style::Framed;
