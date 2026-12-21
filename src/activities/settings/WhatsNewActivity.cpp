@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Cân đối tỉ lệ & nét icon (v2.2.7)";
-    rowSubtitles_[0] = "Icon PET, Apps, Home, Quick Settings và Cài đặt đồng đều kích thước và nét vẽ";
+    rowLabels_[0] = "1. Đọc to sách EPUB qua LE Audio (beta)";
+    rowSubtitles_[0] = "Mở Thêm/Menu -> Đọc to (TTS) để nghe đọc tự lật trang, chọn VI/EN, chỉnh tốc độ & âm lượng";
 
-    rowLabels_[1] = "2. Xem README.md plugin có định dạng";
-    rowSubtitles_[1] = "Hiển thị tiêu đề, chữ đậm, danh sách, bảng và khối mã gọn đẹp khi xem hướng dẫn plugin";
+    rowLabels_[1] = "2. Ứng dụng TTS (LE Audio) riêng biệt";
+    rowSubtitles_[1] = "Mở Apps -> TTS (LE Audio) để ghép đôi tai nghe LE Audio (LC3 48kHz) và thử đọc văn bản";
 
-    rowLabels_[2] = "3. Font thẻ nhớ UI & ẩn sách/app theo hồ sơ";
-    rowSubtitles_[2] = "Chọn font /fonts/ cho giao diện; nhấn giữ sách hoặc ứng dụng để ẩn theo từng hồ sơ";
+    rowLabels_[2] = "3. Cân đối icon & xem README plugin (v2.2.7)";
+    rowSubtitles_[2] = "Icon PET/Apps/Home đồng đều, xem README.md có định dạng, font UI thẻ nhớ & ẩn mục";
 
-    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết mới";
-    rowSubtitles_[3] = "Tuỳ biến 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) và Thời Tiết v2.2.4+";
+    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết";
+    rowSubtitles_[3] = "Tuỳ biến lưới 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) & Thời Tiết v2.2.4+";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
