@@ -74,6 +74,10 @@
 #include "apps_local/ui/RemoteBindingActions.h"
 #include "apps_local/ui/RemoteShortcutChoices.h"
 #include "apps_local/words/DictionaryDefaults.h"
+#if CROSSFADE_AUDIO_LE
+#include "leaudio/LeAudioRadio.h"
+#include "util/BackgroundService.h"
+#endif
 
 // How long the device sleeps before waking itself, in microseconds. 0 means
 // only the power button ends a sleep, which is how every build has behaved
@@ -231,6 +235,9 @@ static void armSilentReboot(const uint32_t target) {
 // running in that case.
 static void silentRestartTo(const uint32_t target, const char* targetName) {
   if (deepSleepInProgress) return;  // sleeping supersedes the heap-defrag reboot
+#if CROSSFADE_AUDIO_LE
+  background::shutdown();
+#endif
 #if FREEINK_CAP_TOUCH
   // FORK: a touch device tears WiFi down in place rather than rebooting, so the
   // externally powered touch and frontlight rails keep their state. Upstream
@@ -731,6 +738,9 @@ static void showBookOrbitSleepProgress(void* context, const Epub& book) {
 // repaints the sleep screen and re-arms, and touches no state that belongs
 // to the user's own sleep. See the block at the top.
 void enterDeepSleep(bool fromTimeout = false, bool unattended = false, bool poweringOff = false) {
+#if CROSSFADE_AUDIO_LE
+  background::shutdown();
+#endif
   saveEdgeLight(true);
   HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
 
@@ -1424,7 +1434,17 @@ void loop() {
   scene.wifiOn = WiFi.getMode() != WIFI_MODE_NULL;
   if (scene.localKey) activityManager.cancelPendingRemoteTurns();
   const bool activityOwnsBle = std::strcmp(activityManager.currentActivityName(), "MicroNotes") == 0;
+#if CROSSFADE_AUDIO_LE
+  const bool earbudsHoldRadio = leaudio::radioClaimed();
+  if (earbudsHoldRadio) scene.storageBusy = true;
+  const bool remoteActed = (activityOwnsBle || earbudsHoldRadio) ? false : bleturner::tick(scene);
+  if (earbudsHoldRadio) {
+    const auto turner = bleturner::status();
+    leaudio::pageTurnerDown(!turner.running && !turner.starting && !turner.stopping);
+  }
+#else
   const bool remoteActed = activityOwnsBle ? false : bleturner::tick(scene);
+#endif
   if (remoteActed && SETTINGS.ble.peerAddr[0] == '\0') {
     RenderLock lock(RenderLock::Mode::Try);
     if (lock.ownsLock()) bleturner::rememberLinkedRemote();
@@ -1445,6 +1465,10 @@ void loop() {
     }
     return;
   }
+
+#if CROSSFADE_AUDIO_LE
+  background::tick();
+#endif
 
   halTiltSensor.update(SETTINGS.tiltPageTurn, SETTINGS.orientation, activityManager.isReaderActivity());
 
@@ -1523,6 +1547,20 @@ void loop() {
         }
       }
     }
+#if CROSSFADE_AUDIO_LE
+    if (line.startsWith("CMD:TXPWR")) {
+      String v = line.substring(9);
+      v.trim();
+      const int dbm = v.toInt();
+      if (!leaudio::setTxPower(dbm)) logSerial.printf("[LEA] CMD:TXPWR %s: not a level (0 3 6 9 12 15 18 20)\n", v.c_str());
+    }
+    if (line.length() >= 3 && line.substring(0, 3).equalsIgnoreCase("LEA") &&
+        (line.length() == 3 || line[3] == ' ' || line[3] == '\r')) {
+      String args = line.substring(3);
+      args.trim();
+      leaudio::consoleLine(args.c_str());
+    }
+#endif
   }
 #endif
 
@@ -1535,7 +1573,11 @@ void loop() {
   // deliberately switched Developer Mode on.
   if (gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity() ||
       mappedInputManager.homeButtonAction() != HomeButtonAction::Ignore || halTiltSensor.hadActivity() || remoteActed ||
-      activityManager.preventAutoSleep()) {
+      activityManager.preventAutoSleep()
+#if CROSSFADE_AUDIO_LE
+      || background::keepsAwake()
+#endif
+      ) {
     lastActivityTime = millis();         // Reset inactivity timer
     powerManager.setPowerSaving(false);  // Restore normal CPU frequency on user activity
   }

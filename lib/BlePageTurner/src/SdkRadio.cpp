@@ -39,7 +39,14 @@ Peer peerOf(const char* addr, const char* name) { return Peer{addr, name}; }
 }  // namespace
 
 bool compiledIn() { return true; }
+#if CROSSFADE_AUDIO_LE
+}  // namespace bleturner::port
+extern "C" bool crossfadeLeRadioClaimed(void);
+namespace bleturner::port {
+bool begin() { return !crossfadeLeRadioClaimed() && hid().begin("CrossNext"); }
+#else
 bool begin() { return hid().begin("CrossNext"); }
+#endif
 bool end(const uint32_t timeoutMs) { return hid().end(timeoutMs); }
 bool running() { return hid().isRunning(); }
 bool stopping() { return hid().isStopping(); }
