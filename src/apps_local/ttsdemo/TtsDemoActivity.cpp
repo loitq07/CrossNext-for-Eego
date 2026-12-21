@@ -12,6 +12,7 @@
 #include <new>
 
 #include "../../MappedInputManager.h"
+#include "../../components/UITheme.h"
 #include "../../fontIds.h"
 #include "../Shelf.h"
 #include "../ui/PixelMenuTheme.h"
@@ -23,8 +24,7 @@
 namespace {
 using ttsdemo::EspeakTts;
 
-constexpr int kW = 480;
-constexpr int kMargin = 20;
+constexpr int kMargin = 16;
 constexpr size_t kMaxFileBytes = 4000;
 constexpr const char* kFilePath = "/tts.txt";
 
@@ -178,41 +178,67 @@ bool TtsDemoActivity::skipLoopDelay() {
 
 bool TtsDemoActivity::preventAutoSleep() { return skipLoopDelay(); }
 
+TtsDemoActivity::Rect TtsDemoActivity::contentBounds(const GfxRenderer& renderer) {
+  const auto area = UITheme::getContentArea(renderer);
+  const int headerH = 56;
+  const int x = area.x + kMargin;
+  const int w = std::max(200, area.width - 2 * kMargin);
+  const int y = std::max(area.y + 4, headerH + 8);
+  const int h = std::max(200, area.y + area.height - y);
+  return {x, y, w, h};
+}
+
 TtsDemoActivity::Rect TtsDemoActivity::button(int id) const {
-  constexpr int kWide = kW - 2 * kMargin;
+  const Rect b = contentBounds(renderer);
+  const int cardTop = b.y;
+  const int cardBottom = cardTop + 148;
+  const int btnGap = 10;
+  const int w0 = (b.w - 2 * btnGap) * 38 / 100;
+  const int w1 = (b.w - 2 * btnGap) * 32 / 100;
+  const int w2 = b.w - 2 * btnGap - w0 - w1;
+  const int step = std::max(50, std::min(60, (b.h - 148 - 76 - 90) / 6));
+  const int actionH = std::max(46, step - 6);
+  const int yAction = cardBottom + 12;
+  const int yVol = yAction + 4 * step + 6;
+  const int yRate = yVol + step + 8;
   switch (id) {
     case ChooseDev:
-      return {kMargin, 174, 168, 48};
+      return {b.x, cardBottom - 56, w0, 46};
     case ConnAction:
-      return {kMargin + 178, 174, 132, 48};
+      return {b.x + w0 + btnGap, cardBottom - 56, w1, 46};
     case ForgetDev:
-      return {kMargin + 320, 174, 120, 48};
+      return {b.x + w0 + btnGap + w1 + btnGap, cardBottom - 56, w2, 46};
     case SayVi:
-      return {kMargin, 240, kWide, 62};
+      return {b.x, yAction, b.w, actionH};
     case SayEn:
-      return {kMargin, 314, kWide, 62};
+      return {b.x, yAction + step, b.w, actionH};
     case SayFile:
-      return {kMargin, 388, kWide, 62};
+      return {b.x, yAction + 2 * step, b.w, actionH};
     case Stop:
-      return {kMargin, 462, kWide, 56};
+      return {b.x, yAction + 3 * step, b.w, std::max(42, actionH - 4)};
     case VolDown:
-      return {kMargin, 540, 96, 58};
+      return {b.x, yVol, 96, actionH};
     case VolUp:
-      return {kW - kMargin - 96, 540, 96, 58};
+      return {b.x + b.w - 96, yVol, 96, actionH};
     case RateDown:
-      return {kMargin, 612, 96, 58};
+      return {b.x, yRate, 96, actionH};
     case RateUp:
-      return {kW - kMargin - 96, 612, 96, 58};
+      return {b.x + b.w - 96, yRate, 96, actionH};
     default:
       return {0, 0, 0, 0};
   }
 }
 
 TtsDemoActivity::Rect TtsDemoActivity::deviceRowRect(int index) const {
-  return {kMargin, 120 + index * 70, kW - 2 * kMargin, 60};
+  const Rect b = contentBounds(renderer);
+  const int rowStep = std::max(54, std::min(70, (b.h - 130) / kMaxDevices));
+  return {b.x, b.y + 42 + index * rowStep, b.w, rowStep - 8};
 }
 
-TtsDemoActivity::Rect TtsDemoActivity::searchAgainRect() const { return {kMargin, 706, kW - 2 * kMargin, 60}; }
+TtsDemoActivity::Rect TtsDemoActivity::searchAgainRect() const {
+  const Rect b = contentBounds(renderer);
+  return {b.x, b.y + b.h - 64, b.w, 56};
+}
 
 void TtsDemoActivity::leave() {
   leaudio::playerScreen(false);
@@ -443,12 +469,13 @@ void TtsDemoActivity::loop() {
 void TtsDemoActivity::render(RenderLock&&) {
   renderer.clearScreen();
 
+  const Rect b = contentBounds(renderer);
   if (view_ == View::Devices) {
     pixelui::drawHeader(renderer, "Chọn tai nghe LE Audio", true);
     const char* sub = discovering_ ? "Đang quét thiết bị LE Audio gần đây..."
                       : deviceCount_ == 0 ? "Không thấy tai nghe LE Audio (hãy bật chế độ ghép đôi)."
                                           : "Chạm để chọn và ghép đôi:";
-    renderer.drawText(UI_10_FONT_ID, kMargin, 78, sub, true);
+    renderer.drawText(UI_10_FONT_ID, b.x, b.y + 4, sub, true);
 
     for (int i = 0; i < deviceCount_ && i < kMaxDevices; ++i) {
       const Rect r = deviceRowRect(i);
@@ -494,10 +521,10 @@ void TtsDemoActivity::render(RenderLock&&) {
   pixelui::drawHeader(renderer, "TTS · Bluetooth LE", true);
 
   // LE Audio status card
-  renderer.drawRoundedRect(kMargin, 74, kW - 2 * kMargin, 156, 2, 12, true);
+  renderer.drawRoundedRect(b.x, b.y, b.w, 148, 2, 12, true);
   char line[128];
   std::snprintf(line, sizeof(line), "Tai nghe: %s", ls.name[0] ? ls.name : "Chưa chọn");
-  renderer.drawText(UI_12_FONT_ID, kMargin + 12, 84, line, true);
+  renderer.drawText(UI_12_FONT_ID, b.x + 12, b.y + 10, line, true);
 
   const char* reason = "";
   if (ls.refusal != audio::LeRefusal::None) {
@@ -515,7 +542,7 @@ void TtsDemoActivity::render(RenderLock&&) {
   } else {
     std::snprintf(line, sizeof(line), "%s", leLineText(leLine));
   }
-  renderer.drawText(UI_10_FONT_ID, kMargin + 12, 118, line, true);
+  renderer.drawText(UI_10_FONT_ID, b.x + 12, b.y + 44, line, true);
 
   const char* cardLabels[3] = {"Chọn tai nghe", !ls.saved && leAct == audio::LeRowAction::Connect ? "Tìm" : leActionLabel(leAct),
                                "Quên"};
@@ -546,22 +573,25 @@ void TtsDemoActivity::render(RenderLock&&) {
   }
 
   const int th = renderer.getLineHeight(UI_12_FONT_ID);
+  const Rect volBtn = button(VolDown);
   std::snprintf(line, sizeof(line), "Âm lượng %d%%", audio::Output::get().volume());
   int tw = renderer.getTextWidth(UI_12_FONT_ID, line);
-  renderer.drawText(UI_12_FONT_ID, (kW - tw) / 2, 540 + (58 - th) / 2, line, true);
+  renderer.drawText(UI_12_FONT_ID, b.x + (b.w - tw) / 2, volBtn.y + (volBtn.h - th) / 2, line, true);
 
+  const Rect rateBtn = button(RateDown);
   std::snprintf(line, sizeof(line), "Tốc độ %d từ/phút", tts.rate());
   tw = renderer.getTextWidth(UI_12_FONT_ID, line);
-  renderer.drawText(UI_12_FONT_ID, (kW - tw) / 2, 612 + (58 - th) / 2, line, true);
+  renderer.drawText(UI_12_FONT_ID, b.x + (b.w - tw) / 2, rateBtn.y + (rateBtn.h - th) / 2, line, true);
 
   // Footer
+  const int yFoot = rateBtn.y + rateBtn.h + 14;
   std::snprintf(line, sizeof(line), "eSpeak: %s", ttsStateText(state));
-  renderer.drawText(UI_10_FONT_ID, kMargin, 688, line, true);
+  renderer.drawText(UI_10_FONT_ID, b.x, yFoot, line, true);
   const char* foot = (state == EspeakTts::State::Failed) ? tts.lastError()
                      : !note_.empty()                    ? note_.c_str()
                                                          : "Chép /tts.txt (UTF-8) vào thẻ nhớ để đọc.";
-  renderer.drawText(UI_10_FONT_ID, kMargin, 720, foot, true);
-  renderer.drawText(UI_10_FONT_ID, kMargin, 750, "Chỉ hỗ trợ tai nghe Bluetooth LE Audio (LC3 48kHz).", true);
+  renderer.drawText(UI_10_FONT_ID, b.x, yFoot + 26, foot, true);
+  renderer.drawText(UI_10_FONT_ID, b.x, yFoot + 52, "Chỉ hỗ trợ tai nghe Bluetooth LE Audio (LC3 48kHz).", true);
 
   if (fullRefresh_) {
     fullRefresh_ = false;

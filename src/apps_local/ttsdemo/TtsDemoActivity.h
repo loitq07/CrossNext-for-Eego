@@ -44,6 +44,7 @@ class TtsDemoActivity final : public Activity {
   };
   static constexpr int kMaxDevices = 8;
 
+  static Rect contentBounds(const GfxRenderer& renderer);
   Rect button(int id) const;
   Rect deviceRowRect(int index) const;
   Rect searchAgainRect() const;
