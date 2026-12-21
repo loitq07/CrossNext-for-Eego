@@ -19,6 +19,9 @@
 #include "ProgressMapper.h"
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
+#if CROSSNEXT_TTS_LE
+#include "apps_local/ttsdemo/ReaderTts.h"
+#endif
 #include "apps_local/reader/PageReuse.h"
 #include "components/OptionPopup.h"
 #include "util/BookDictionarySettings.h"
@@ -295,6 +298,18 @@ class EpubReaderActivity final : public ReaderActivity {
   char barChapterTitle[64]{};
   int barChapterSpine = -1;
   void renderStatusBar();
+#if CROSSNEXT_TTS_LE
+  readertts::Controller readerTts;
+  bool showReadAloudToast = false;
+  unsigned long readAloudToastTime = 0;
+  std::string readAloudToastText;
+  void startReadAloud();
+  void stopReadAloud(bool shutdownRadio = false, bool showToast = false);
+  void toggleReadAloud();
+  void openReadAloudEarbudPicker(bool autoStartOnReturn);
+  void openReadAloudOptionsPopup(int selectedIndex = 0);
+  std::string bookLanguageTag() const;
+#endif
   void restoreContentsPosition(ContentsPosition position) override;
   ContentsPosition contentsPagePosition() const override;
   void applyOrientation(uint8_t orientation);
@@ -360,6 +375,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void onReturnFromEndOfBook() override;
 
   bool skipLoopDelay() override;
+  bool preventAutoSleep() override;
   std::optional<uint32_t> nextLoopWakeDelayMs(uint32_t now) const override;
 
   ScreenshotInfo getScreenshotInfo() const override;

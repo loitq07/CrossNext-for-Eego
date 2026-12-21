@@ -71,6 +71,15 @@
 #include "apps_local/reading/ReadingStatsActivity.h"
 #include "apps_local/ui/Rotation.h"
 #include "apps_local/words/Vocabulary.h"
+#if CROSSNEXT_TTS_LE
+#include <cctype>
+
+#include "apps_local/ttsdemo/EspeakTts.h"
+#include "apps_local/ttsdemo/TtsDemoActivity.h"
+#include "audio/AudioOutput.h"
+#include "audio/LeAudioLink.h"
+#include "audio/LeStatusLine.h"
+#endif
 #include "clippings/ClippingText.h"
 #include "clippings/ClippingsManager.h"
 #include "components/UITheme.h"
@@ -1082,6 +1091,33 @@ void EpubReaderActivity::loop() {
     showClippingMessage = false;
     requestUpdate();
   }
+#if CROSSNEXT_TTS_LE
+  if (showReadAloudToast && (millis() - readAloudToastTime) >= ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS) {
+    showReadAloudToast = false;
+    readAloudToastText.clear();
+    requestUpdate();
+  }
+  if (readerTts.active && !endOfBookMenuActive() && overlay == Overlay::None && section && !RenderLock::peek()) {
+    switch (readerTts.tick(bookLanguageTag())) {
+      case readertts::TickAction::AdvancePage: {
+        const bool succeeded = pageTurn(true);
+        notePageTurn(true, succeeded);
+        requestUpdate();
+        return;
+      }
+      case readertts::TickAction::StoppedWithError:
+        if (!readerTts.errorText.empty()) {
+          readAloudToastText = readerTts.errorText;
+          showReadAloudToast = true;
+          readAloudToastTime = millis();
+        }
+        requestUpdate();
+        return;
+      case readertts::TickAction::None:
+        break;
+    }
+  }
+#endif
 
   // While the end-of-book suggestion menu is up it owns Confirm/Back/navigation, so it
   // gets this tick's input first and the long-press shortcuts below stay inert behind it
@@ -1187,6 +1223,16 @@ void EpubReaderActivity::loop() {
     restoreSavedPosition();
     return;
   }
+
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active && !endOfBookMenuOpen && !mappedInput.wasBackGesture() &&
+      mappedInput.wasReleased(MappedInputManager::Button::Back) &&
+      mappedInput.getHeldTime() < ReaderUtils::GO_BACK_OR_HOME_MS) {
+    stopReadAloud(false, true);
+    requestUpdate();
+    return;
+  }
+#endif
 
   if (handleBackNavigation()) {
     return;
@@ -1639,8 +1685,163 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       addBookmark();
       break;
     }
+#if CROSSNEXT_TTS_LE
+    case EpubReaderMenuActivity::MenuAction::READ_ALOUD: {
+      toggleReadAloud();
+      break;
+    }
+    case EpubReaderMenuActivity::MenuAction::READ_ALOUD_OPTIONS: {
+      openOverlay(Overlay::More);
+      if (overlayPopup.isActive() || overlay != Overlay::None) {
+        openReadAloudOptionsPopup(0);
+      }
+      break;
+    }
+#endif
   }
 }
+
+#if CROSSNEXT_TTS_LE
+std::string EpubReaderActivity::bookLanguageTag() const {
+  return epub ? epub->getLanguage() : std::string();
+}
+
+void EpubReaderActivity::startReadAloud() {
+  audio::LeLinkStatus ls;
+  if (auto* link = audio::defaultLeLink()) link->status(ls);
+  if (!ls.saved) {
+    openReadAloudEarbudPicker(true);
+    return;
+  }
+  if (ls.wifi) {
+    readAloudToastText = tr(STR_READ_ALOUD_FAILED);
+    showReadAloudToast = true;
+    readAloudToastTime = millis();
+    return;
+  }
+  automaticPageTurnActive = false;
+  if (!readerTts.start()) {
+    readAloudToastText = readerTts.errorText.empty() ? std::string(tr(STR_READ_ALOUD_FAILED)) : readerTts.errorText;
+    showReadAloudToast = true;
+    readAloudToastTime = millis();
+    return;
+  }
+  const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
+  if (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight()) {
+    RenderLock lock;
+    rememberReflowTarget();
+    resetSection();
+  }
+}
+
+void EpubReaderActivity::stopReadAloud(const bool shutdownRadio, const bool showToast) {
+  const bool wasActive = readerTts.active || readerTts.startedLeRadio;
+  readerTts.stop(shutdownRadio);
+  if (showToast && wasActive) {
+    readAloudToastText = tr(STR_READ_ALOUD_STOPPED);
+    showReadAloudToast = true;
+    readAloudToastTime = millis();
+  }
+}
+
+void EpubReaderActivity::toggleReadAloud() {
+  if (readerTts.active) {
+    stopReadAloud(false, true);
+  } else {
+    startReadAloud();
+  }
+}
+
+void EpubReaderActivity::openReadAloudEarbudPicker(const bool autoStartOnReturn) {
+  auto ttsApp = TtsDemoActivity::create(renderer, mappedInput);
+  if (!ttsApp) {
+    LOG_ERR("ERS", "OOM: TtsDemoActivity");
+    requestUpdate();
+    return;
+  }
+  startActivityForResult(std::move(ttsApp), [this, autoStartOnReturn](const ActivityResult&) {
+    audio::LeLinkStatus ls;
+    if (auto* link = audio::defaultLeLink()) link->status(ls);
+    if (autoStartOnReturn && ls.saved && !ls.wifi) {
+      startReadAloud();
+    }
+    requestUpdate();
+  });
+}
+
+void EpubReaderActivity::openReadAloudOptionsPopup(const int selectedIndex) {
+  std::vector<std::string> opts;
+  opts.reserve(5);
+  opts.emplace_back(std::string(tr(STR_READ_ALOUD)) + ": " +
+                    (readerTts.active ? tr(STR_STATE_ON) : tr(STR_STATE_OFF)));
+
+  std::string voiceLabel = std::string(tr(STR_READ_ALOUD_VOICE)) + ": ";
+  switch (readerTts.voiceMode) {
+    case readertts::VoiceMode::Auto:
+      voiceLabel += tr(STR_READ_ALOUD_VOICE_AUTO);
+      voiceLabel += " (";
+      voiceLabel += readertts::resolveVoice(readerTts.voiceMode, bookLanguageTag());
+      voiceLabel += ")";
+      break;
+    case readertts::VoiceMode::Vi:
+      voiceLabel += "VI";
+      break;
+    case readertts::VoiceMode::En:
+      voiceLabel += "EN";
+      break;
+  }
+  opts.push_back(std::move(voiceLabel));
+
+  char buf[64];
+  std::snprintf(buf, sizeof(buf), "%s: %d WPM", tr(STR_READ_ALOUD_SPEED), ttsdemo::EspeakTts::instance().rate());
+  opts.emplace_back(buf);
+
+  std::snprintf(buf, sizeof(buf), "%s: %d%%", tr(STR_READ_ALOUD_VOLUME), audio::Output::get().volume());
+  opts.emplace_back(buf);
+
+  audio::LeLinkStatus ls;
+  if (auto* link = audio::defaultLeLink()) link->status(ls);
+  std::string devLabel = tr(STR_READ_ALOUD_CHOOSE_EARBUDS);
+  if (ls.saved && ls.name[0]) {
+    devLabel += ": ";
+    devLabel += ls.name;
+  }
+  opts.push_back(std::move(devLabel));
+
+  overlayPopup.show(StrId::STR_READ_ALOUD_OPTIONS, opts, selectedIndex, [this](int choice) {
+    switch (choice) {
+      case 0:
+        overlay = Overlay::None;
+        discardOverlayPage();
+        toggleReadAloud();
+        requestUpdate();
+        return;
+      case 1:
+        readerTts.cycleVoice();
+        if (readerTts.active) readerTts.onManualPageChanged();
+        openReadAloudOptionsPopup(1);
+        return;
+      case 2:
+        readerTts.cycleRate();
+        if (readerTts.active) readerTts.onManualPageChanged();
+        openReadAloudOptionsPopup(2);
+        return;
+      case 3:
+        readerTts.cycleVolume();
+        openReadAloudOptionsPopup(3);
+        return;
+      case 4:
+        overlay = Overlay::None;
+        discardOverlayPage();
+        openReadAloudEarbudPicker(readerTts.active);
+        return;
+      default:
+        return;
+    }
+  });
+  paintOverlayPopup();
+}
+#endif
 
 unsigned long EpubReaderActivity::confirmLongPressThreshold() const {
   switch (SETTINGS.longPressMenuFunction) {
@@ -1744,6 +1945,9 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
   lastPageTurnTime = millis();
   pageTurnDuration = (1UL * 60 * 1000) / PAGE_TURN_RATES[selectedPageTurnOption];
   automaticPageTurnActive = true;
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active) stopReadAloud(false, false);
+#endif
 
   const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
   if (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight()) {
@@ -1758,6 +1962,11 @@ bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
   RenderLock lock;
   if (!section || formatReflowPending) return false;
   clearDeferredReposition();
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active && readerTts.phase != readertts::Phase::Idle) {
+    readerTts.onManualPageChanged();
+  }
+#endif
   const auto turned = [this, requestedAt] {
     bookOrbitLayoutReposition = false;
     finalPagePresented = false;
@@ -1799,6 +2008,9 @@ bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
 
 bool EpubReaderActivity::skipPages(int amount) {
   if (!section || formatReflowPending) return false;
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active) readerTts.onManualPageChanged();
+#endif
   if (amount > 0) {
     RenderLock lock;
     nextPageNumber = 0;
@@ -1944,11 +2156,22 @@ bool EpubReaderActivity::skipLoopDelay() {
          (overlay == Overlay::None && !overlayPopup.isActive() && !buildHeapPaused && backgroundBuildWanted());
 }
 
+bool EpubReaderActivity::preventAutoSleep() {
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active) return true;
+#endif
+  return ReaderActivity::preventAutoSleep();
+}
+
 std::optional<uint32_t> EpubReaderActivity::nextLoopWakeDelayMs(const uint32_t now) const {
   if (overlay != Overlay::None || overlayPopup.isActive() || !section || backgroundBuildWanted())
     return loopdeadline::LEGACY_POLL_MS;
   loopdeadline::Deadline next(now);
   if (automaticPageTurnActive) next.after(lastPageTurnTime, pageTurnDuration);
+#if CROSSNEXT_TTS_LE
+  if (readerTts.active) next.limit(100);
+  if (showReadAloudToast) next.after(readAloudToastTime, ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS);
+#endif
   if (showBookmarkMessage) next.after(bookmarkMessageTime, ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS);
   if (showDictionaryMessage) next.after(dictionaryMessageTime, ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS);
   if (showClippingMessage) next.after(clippingMessageTime, ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS);
@@ -1988,6 +2211,9 @@ void EpubReaderActivity::resetSection() {
 }
 
 void EpubReaderActivity::prepareForChild() {
+#if CROSSNEXT_TTS_LE
+  stopReadAloud(false, false);
+#endif
   pageBufferStale = true;
   residentPage.clear();
   clearPrefetchedPage();
@@ -1995,6 +2221,9 @@ void EpubReaderActivity::prepareForChild() {
 }
 
 void EpubReaderActivity::onExit() {
+#if CROSSNEXT_TTS_LE
+  stopReadAloud(true, false);
+#endif
   residentPage.clear();
   ImageBlock::releaseRenderCache();
   ChapterEventCache::retainReaderReplay(false);
@@ -2037,6 +2266,9 @@ bool EpubReaderActivity::flushFormatProgress() {
 }
 
 void EpubReaderActivity::prepareForSleep() {
+#if CROSSNEXT_TTS_LE
+  stopReadAloud(true, false);
+#endif
   if (textPreferencesDirty || textFormatPending) {
     if (booktext::save())
       textPreferencesDirty = false;
@@ -2579,13 +2811,18 @@ void EpubReaderActivity::renderBook() {
   orientedMarginRight += SETTINGS.screenMargin;
 
   const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
+#if CROSSNEXT_TTS_LE
+  const bool forceTtsBottomBar = automaticPageTurnActive || readerTts.active;
+#else
+  const bool forceTtsBottomBar = automaticPageTurnActive;
+#endif
 
-  if (automaticPageTurnActive && SETTINGS.readerBars.customized && !SETTINGS.readerBars.bottom.hasText()) {
+  if (forceTtsBottomBar && SETTINGS.readerBars.customized && !SETTINGS.readerBars.bottom.hasText()) {
     auto config = SETTINGS.readerBars.bottom;
     config.visible = true;
     config.slots[3] = readerbars::Item::Chapter;
     orientedMarginBottom += std::max<int>(SETTINGS.screenMargin, readerbars::barHeight(config) + 4);
-  } else if (automaticPageTurnActive &&
+  } else if (forceTtsBottomBar &&
              (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight())) {
     orientedMarginBottom +=
         std::max(SETTINGS.screenMargin,
@@ -2871,6 +3108,12 @@ void EpubReaderActivity::renderBook() {
       residentPage.keep(p, pageKey, prefetchedPage ? prefetchedPage->retainedBytes() : 0);
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
     markPageRendered();
+#if CROSSNEXT_TTS_LE
+    if (readerTts.active && overlay == Overlay::None && !textFormatPending && !formatReflowPending &&
+        !isAtEndOfBook()) {
+      readerTts.onPageRendered(currentSpineIndex, section->currentPage, *p, bookLanguageTag());
+    }
+#endif
   }
 
   if (currentSpineIndex != lastSavedSpineIndex || section->currentPage != lastSavedPage ||
@@ -2908,6 +3151,11 @@ void EpubReaderActivity::renderBook() {
   if (showClippingMessage) {
     GUI.drawPopup(renderer, I18N.get(clippingMessage));
   }
+#if CROSSNEXT_TTS_LE
+  if (showReadAloudToast && !readAloudToastText.empty()) {
+    GUI.drawPopup(renderer, readAloudToastText.c_str());
+  }
+#endif
 
   pageBufferStale = false;  // the page is back in the framebuffer
   lastRenderedPage = section->currentPage;
@@ -2932,6 +3180,9 @@ void EpubReaderActivity::renderBook() {
 }
 
 void EpubReaderActivity::onEndOfBookRendered() {
+#if CROSSNEXT_TTS_LE
+  stopReadAloud(true, false);
+#endif
   automaticPageTurnActive = false;
   if (pendingSyncSaveError) {
     pendingSyncSaveError = false;
@@ -3478,7 +3729,15 @@ void EpubReaderActivity::renderStatusBar() {
     if (automaticPageTurnActive) {
       snprintf(autoTurn, sizeof(autoTurn), "%s%lu", tr(STR_AUTO_TURN_ENABLED), 60000UL / pageTurnDuration);
     }
-    data.chapter = automaticPageTurnActive ? autoTurn : barChapterTitle;
+#if CROSSNEXT_TTS_LE
+    else if (readerTts.active) {
+      readerTts.statusTag(bookLanguageTag(), autoTurn, sizeof(autoTurn));
+    }
+    const bool forceChapterBar = automaticPageTurnActive || readerTts.active;
+#else
+    const bool forceChapterBar = automaticPageTurnActive;
+#endif
+    data.chapter = forceChapterBar ? autoTurn : barChapterTitle;
     data.percent = bookProgress;
     data.page = currentPage;
     data.pages = static_cast<int>(pageCount);
@@ -3493,7 +3752,7 @@ void EpubReaderActivity::renderStatusBar() {
       data.timeBook = readingPace.remaining(pacePosition);
       data.timeChapter = readingPace.remaining(pacePosition, end);
     }
-    if (automaticPageTurnActive) {
+    if (forceChapterBar) {
       readerbars::draw(renderer, SETTINGS.readerBars.top, readerbars::Position::Top, data, barWorkspace);
       auto config = SETTINGS.readerBars.bottom;
       config.visible = true;
@@ -3516,6 +3775,15 @@ void EpubReaderActivity::renderStatusBar() {
     if (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight()) {
       textYOffset += UITheme::getInstance().getMetrics().statusBarVerticalMargin;
     }
+#if CROSSNEXT_TTS_LE
+  } else if (readerTts.active) {
+    char ttsTag[24];
+    title = readerTts.statusTag(bookLanguageTag(), ttsTag, sizeof(ttsTag));
+    const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
+    if (statusBarHeight == 0 || statusBarHeight == UITheme::getInstance().getProgressBarHeight()) {
+      textYOffset += UITheme::getInstance().getMetrics().statusBarVerticalMargin;
+    }
+#endif
   } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
     title = tr(STR_UNNAMED);
     if (epub) {
@@ -3733,7 +4001,12 @@ void EpubReaderActivity::closeOverlayToPage() {
   overlayPopup.dismiss();  // an option picker cannot outlive its panel
   toolbarUi.reset();       // only needed while open
   if (BoardConfig::isEegoA4()) pagesUntilFullRefresh = 1;
-  if (!xteinkClassPanel() && overlayPageStored) {
+#if CROSSNEXT_TTS_LE
+  const bool needsTtsRedraw = readerTts.active && readerTts.phase == readertts::Phase::Idle;
+#else
+  const bool needsTtsRedraw = false;
+#endif
+  if (!needsTtsRedraw && !xteinkClassPanel() && overlayPageStored) {
     // No baseline resync: the glass shows the chrome, and erasing it needs
     // the differential to keep diffing against the last pushed frame.
     renderer.restoreBwBuffer(/*resyncPanelBaseline=*/false);
@@ -3867,6 +4140,9 @@ void EpubReaderActivity::renderOverlay() {
       const auto action = self->moreItems[i].action;
       if (action == MA::NIGHT_MODE) GUI.setCheckboxRow(item, SETTINGS.screenInverted);
       if (action == MA::FRONTLIGHT) GUI.setCheckboxRow(item, Frontlight.isOn());
+#if CROSSNEXT_TTS_LE
+      if (action == MA::READ_ALOUD) GUI.setCheckboxRow(item, self->readerTts.active);
+#endif
     };
   }
   toolbarUi->setModel(model);
@@ -4639,6 +4915,10 @@ void EpubReaderActivity::buildMoreActions() {
   moreItems.push_back({MA::FINISH_BOOK, completionMenuLabelId()});
   moreItems.push_back({MA::BOOK_DICTIONARIES, StrId::STR_BOOK_DICTIONARIES});
   moreItems.push_back({MA::AUTO_PAGE_TURN, StrId::STR_AUTO_TURN_PAGES_PER_MIN});
+#if CROSSNEXT_TTS_LE
+  moreItems.push_back({MA::READ_ALOUD, StrId::STR_READ_ALOUD});
+  moreItems.push_back({MA::READ_ALOUD_OPTIONS, StrId::STR_READ_ALOUD_OPTIONS});
+#endif
   if (KOREADER_STORE.hasCredentials()) moreItems.push_back({MA::SYNC, StrId::STR_SYNC_PROGRESS});
   if (bookorbit::Store::get().authenticated()) moreItems.push_back({MA::BOOK_ORBIT_SYNC, StrId::STR_BOOKORBIT_SYNC});
 }
@@ -4671,6 +4951,14 @@ void EpubReaderActivity::writeMoreRowValue(int row, char* out, size_t size) cons
       else
         std::snprintf(out, size, "%d", PAGE_TURN_RATES[autoTurnOption]);
       return;
+#if CROSSNEXT_TTS_LE
+    case MA::READ_ALOUD_OPTIONS: {
+      const char* v = readertts::resolveVoice(readerTts.voiceMode, bookLanguageTag());
+      std::snprintf(out, size, "%c%c · %d", std::toupper(static_cast<unsigned char>(v[0])),
+                    std::toupper(static_cast<unsigned char>(v[1])), ttsdemo::EspeakTts::instance().rate());
+      return;
+    }
+#endif
     default:
       return;
   }
@@ -4762,6 +5050,11 @@ void EpubReaderActivity::activateMoreRow(int row) {
       }
       return;
     }
+#if CROSSNEXT_TTS_LE
+    case MA::READ_ALOUD_OPTIONS:
+      openReadAloudOptionsPopup(0);
+      return;
+#endif
     default:
       break;
   }
@@ -4808,6 +5101,9 @@ void EpubReaderActivity::navigateToHref(const std::string& hrefStr, const bool s
   }
 
   if (savePosition) {
+#if CROSSNEXT_TTS_LE
+    if (readerTts.active) readerTts.onManualPageChanged();
+#endif
     // Full: drop the oldest entry so Back always returns from the newest jump.
     if (footnoteDepth == MAX_FOOTNOTE_DEPTH) {
       std::copy(savedPositions + 1, savedPositions + MAX_FOOTNOTE_DEPTH, savedPositions);
