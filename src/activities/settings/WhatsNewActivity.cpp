@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Đọc to sách EPUB qua LE Audio (beta)";
-    rowSubtitles_[0] = "Mở Thêm/Menu -> Đọc to (TTS) để nghe đọc tự lật trang, chọn VI/EN, chỉnh tốc độ & âm lượng";
+    rowLabels_[0] = "1. Highlight tự lưu kiểu Plato (beta)";
+    rowSubtitles_[0] = "Giữ ngón rồi kéo liền mạch và nhấc tay để lưu ngay; hiện menu Xóa / Sửa đoạn đánh dấu";
 
-    rowLabels_[1] = "2. Ứng dụng TTS (LE Audio) riêng biệt";
-    rowSubtitles_[1] = "Mở Apps -> TTS (LE Audio) để ghép đôi tai nghe LE Audio (LC3 48kHz) và thử đọc văn bản";
+    rowLabels_[1] = "2. Giữ nguyên tra từ / dịch 1 chữ & sửa pin v2.2.11";
+    rowSubtitles_[1] = "Nhấc 1 chữ (vùng đệm 14px) giữ Dịch / Định nghĩa; ổn định đọc ADC pin qua deep sleep";
 
-    rowLabels_[2] = "3. Cân đối icon & xem README plugin (v2.2.7)";
-    rowSubtitles_[2] = "Icon PET/Apps/Home đồng đều, xem README.md có định dạng, font UI thẻ nhớ & ẩn mục";
+    rowLabels_[2] = "3. Đọc to sách EPUB & TTS qua LE Audio";
+    rowSubtitles_[2] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
 
-    rowLabels_[3] = "4. Vùng chạm 3x3, Chạm bất kỳ & Thời Tiết";
-    rowSubtitles_[3] = "Tuỳ biến lưới 3x3 khi đọc, mẫu Chạm bất kỳ (Trang sau) & Thời Tiết v2.2.4+";
+    rowLabels_[3] = "4. Cân đối icon, vùng chạm 3x3 & Thời Tiết";
+    rowSubtitles_[3] = "Icon đồng đều, xem README.md có định dạng, font UI thẻ nhớ, ẩn mục & Thời Tiết";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
