@@ -6,9 +6,12 @@
 #include <Logging.h>
 #include <PowerManager.h>
 #include <WiFi.h>
+#include <esp_attr.h>
 #include <esp_sleep.h>
+#include <esp_system.h>
 #include <soc/soc_caps.h>
 
+#include <algorithm>
 #include <cassert>
 
 #include "HalGPIO.h"
@@ -24,9 +27,31 @@ HalPowerManager powerManager;  // Singleton instance
 // X4 Pro display chip select.
 static constexpr gpio_num_t XTEINK_C3_GPIO13 = GPIO_NUM_13;
 
+// Preserves smoothed ADC battery level across deep sleep (e.g. timer wakes
+// for DOT_CLOCK sleep screen and unlocks back to Home) so idle rebound never
+// snaps a discharged cell back to 100%.
+constexpr uint32_t kRtcBatteryMagic = 0x42415450;  // 'BATP'
+RTC_DATA_ATTR uint32_t rtcBatteryMagic = 0;
+RTC_DATA_ATTR uint16_t rtcBatteryTenths = 0;
+RTC_DATA_ATTR bool rtcBatteryHadCharger = false;
+bool allowUpwardReconcileOnWake = false;
+
 void HalPowerManager::begin() {
   if (BoardConfig::ACTIVE.batteryAdc >= 0) {
     pinMode(BoardConfig::ACTIVE.batteryAdc, INPUT);
+  }
+  static const BatteryMonitor battery;
+  if (!battery.hasGaugeBackend() && battery.hasAdcBackend() && !battery.hasM5Pm1Backend()) {
+    if (esp_reset_reason() == ESP_RST_DEEPSLEEP && rtcBatteryMagic == kRtcBatteryMagic && rtcBatteryTenths > 0 &&
+        rtcBatteryTenths <= 1000) {
+      _batteryCachedPercent = rtcBatteryTenths;
+      allowUpwardReconcileOnWake = rtcBatteryHadCharger;
+    } else {
+      rtcBatteryMagic = 0;
+      rtcBatteryTenths = 0;
+      allowUpwardReconcileOnWake = false;
+    }
+    rtcBatteryHadCharger = false;
   }
   normalFreq = getCpuFrequencyMhz();
   modeMutex = xSemaphoreCreateMutex();
@@ -158,6 +183,16 @@ void HalPowerManager::setPowerSaving(bool enabled) {
   }
 #endif
 
+  {
+    static const BatteryMonitor battery;
+    if (!battery.hasGaugeBackend() && battery.hasAdcBackend() && !battery.hasM5Pm1Backend() &&
+        _batteryCachedPercent > 0) {
+      rtcBatteryMagic = kRtcBatteryMagic;
+      rtcBatteryTenths = static_cast<uint16_t>(std::clamp(_batteryCachedPercent, 1, 1000));
+      rtcBatteryHadCharger = battery.isCharging();
+    }
+  }
+
   // Waits for the power button to be physically released (so holding it doesn't
   // immediately wake the device again), then arms the wake source and sleeps.
   freeink::PowerManager::deepSleepUntilPowerButtonOrTimer(powerOffRequested ? 0 : timerWakeMicros);
@@ -178,6 +213,37 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
     }
     _batteryCachedPercent = percent;
     return _batteryCachedPercent;
+  }
+
+  if (battery.hasAdcBackend() && !battery.hasM5Pm1Backend()) {
+    const unsigned long now = millis();
+    if (_batteryPolled && (now - _batteryLastPollMs) < 500UL) {
+      return static_cast<uint16_t>(_batteryCachedPercent / 10);
+    }
+    _batteryPolled = true;
+    _batteryLastPollMs = now;
+
+    const bool charging = battery.isCharging();
+    uint16_t raw = 0;
+    if (!battery.readPercentageChecked(raw)) {
+      return static_cast<uint16_t>(_batteryCachedPercent / 10);
+    }
+    const int target = static_cast<int>(raw) * 10;
+    const bool allowUpward = charging || allowUpwardReconcileOnWake;
+    allowUpwardReconcileOnWake = false;
+    if (_batteryCachedPercent == 0) {
+      _batteryCachedPercent = target;
+    } else if (!allowUpward && target > _batteryCachedPercent && target - _batteryCachedPercent < 60) {
+      // Off-charger rest voltage rebounds slightly when idle; hold the cached
+      // level unless a substantial charge jump (>= 6%) occurred while asleep.
+    } else if (target >= _batteryCachedPercent + 60) {
+      _batteryCachedPercent = target;
+    } else {
+      _batteryCachedPercent = (_batteryCachedPercent * 9 + target) / 10;
+    }
+    rtcBatteryMagic = kRtcBatteryMagic;
+    rtcBatteryTenths = static_cast<uint16_t>(std::clamp(_batteryCachedPercent, 0, 1000));
+    return static_cast<uint16_t>(_batteryCachedPercent / 10);
   }
 
   // smooth the battery %.

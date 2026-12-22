@@ -18,8 +18,9 @@ class HalPowerManager {
   bool isLowPower = false;
   bool powerOffRequested = false;
 
-  mutable int _batteryCachedPercent = 0;         // Last read battery percentage (0-100)
+  mutable int _batteryCachedPercent = 0;         // Last read battery percentage (gauge: 0-100, ADC: 0-1000 tenths)
   mutable unsigned long _batteryLastPollMs = 0;  // Timestamp of last battery read in milliseconds
+  mutable bool _batteryPolled = false;           // Whether at least one battery read ran this boot
 
   enum LockMode { None, NormalSpeed };
   LockMode currentLockMode = None;

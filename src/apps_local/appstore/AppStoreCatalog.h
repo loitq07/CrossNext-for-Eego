@@ -108,12 +108,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "solitaire", "SOLITAIRE", "Xếp Bài",
     "Klondike solitaire", "Xếp bài Solitaire",
-    StoreCategory::Games, "/games", "solitaire.elf", 153228, "149.6 KB", true
+    StoreCategory::Games, "/games", "solitaire.elf", 153224, "149.6 KB", true
   },
   {
     "hearts", "HEARTS", "Bài Hearts",
     "Card game Hearts", "Đánh bài Hearts",
-    StoreCategory::Games, "/games", "hearts.elf", 140724, "137.4 KB", true
+    StoreCategory::Games, "/games", "hearts.elf", 140720, "137.4 KB", true
   },
   {
     "murdle", "MURDLE", "Murdle",
@@ -148,7 +148,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "calculator", "CALCULATOR", "Máy Tính",
     "Pocket calculator", "Máy tính bỏ túi",
-    StoreCategory::Apps, "/apps", "calculator.elf", 136160, "133.0 KB", true
+    StoreCategory::Apps, "/apps", "calculator.elf", 136044, "132.9 KB", true
   },
   {
     "focus", "FOCUS", "Tập Trung",
@@ -158,7 +158,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "instapaper", "INSTAPAPER", "Instapaper",
     "Read saved web articles", "Đọc bài viết đã lưu từ Instapaper",
-    StoreCategory::Apps, "/apps", "instapaper.elf", 156108, "152.4 KB", true
+    StoreCategory::Apps, "/apps", "instapaper.elf", 156072, "152.4 KB", true
   },
   {
     "connections", "CONNECTIONS", "Connections",
@@ -178,7 +178,7 @@ inline const StoreItem kStoreItems[] = {
   {
     "seasalt", "SEA SALT", "Sea Salt & Paper",
     "Origami card combo game", "Trò chơi thẻ bài Origami",
-    StoreCategory::Games, "/games", "seasalt.elf", 159804, "156.1 KB", true
+    StoreCategory::Games, "/games", "seasalt.elf", 159812, "156.1 KB", true
   },
   {
     "toybattle", "TOY BATTLE", "Toy Battle",
@@ -193,12 +193,12 @@ inline const StoreItem kStoreItems[] = {
   {
     "underhand", "UNDERHAND", "Underhand",
     "Cultist card management game", "Quản lý thẻ bài giáo phái bí ẩn",
-    StoreCategory::Games, "/games", "underhand.elf", 416192, "406.4 KB", true
+    StoreCategory::Games, "/games", "underhand.elf", 416196, "406.4 KB", true
   },
   {
     "wavelength", "WAVELENGTH", "Wavelength",
     "Telepathic spectrum guessing game", "Đoán phổ bước sóng thần giao",
-    StoreCategory::Games, "/games", "wavelength.elf", 89708, "87.6 KB", true
+    StoreCategory::Games, "/games", "wavelength.elf", 89712, "87.6 KB", true
   },
   {
     "forehead", "FOREHEAD", "Đoán Chữ",
@@ -348,37 +348,37 @@ inline const StoreItem kStoreItems[] = {
   {
     "castleduel", "CASTLE DUEL", "Pháo Thành",
     "Artillery castle duel vs AI or 2P", "Đấu đại bác phá thành 1-2 người",
-    StoreCategory::Games, "/games", "castleduel.elf", 31692, "30.9 KB", true
+    StoreCategory::Games, "/games", "castleduel.elf", 31268, "30.5 KB", true
   },
   {
     "stickylotus", "STICKY LOTUS", "Đếm Mạng MTG",
     "Commander 2-4P MTG life counter", "Bộ đếm điểm sinh mệnh Magic 2-4P",
-    StoreCategory::Games, "/games", "stickylotus.elf", 81932, "80.0 KB", true
+    StoreCategory::Games, "/games", "stickylotus.elf", 81148, "79.2 KB", true
   },
   {
     "blackjack", "BLACKJACK", "Xì Dách",
     "Casino 21 card game vs dealer", "Bài 21 điểm đấu nhà cái",
-    StoreCategory::Games, "/games", "blackjack.elf", 82284, "80.4 KB", true
+    StoreCategory::Games, "/games", "blackjack.elf", 81972, "80.1 KB", true
   },
   {
     "hanoi", "TOWER OF HANOI", "Tháp Hà Nội",
     "Classic Tower of Hanoi disc puzzle", "Trò chơi xếp đĩa Tháp Hà Nội",
-    StoreCategory::Games, "/games", "hanoi.elf", 76176, "74.4 KB", true
+    StoreCategory::Games, "/games", "hanoi.elf", 75876, "74.1 KB", true
   },
   {
     "memory", "MEMORY", "Lật Hình Trí Nhớ",
     "Memory card pairs matching game", "Lật thẻ tìm cặp hình giống nhau",
-    StoreCategory::Games, "/games", "memory.elf", 78056, "76.2 KB", true
+    StoreCategory::Games, "/games", "memory.elf", 77752, "75.9 KB", true
   },
   {
     "codebreaker", "CODEBREAKER", "Phá Mật Mã",
     "Mastermind secret code deduction", "Đoán chuỗi ký hiệu bí mật 10 lượt",
-    StoreCategory::Games, "/games", "codebreaker.elf", 80024, "78.1 KB", true
+    StoreCategory::Games, "/games", "codebreaker.elf", 78844, "77.0 KB", true
   },
   {
     "hilo", "HIGHER OR LOWER", "Cao Hay Thấp",
     "Streak card guessing game", "Đoán lá bài tiếp theo cao hay thấp",
-    StoreCategory::Games, "/games", "hilo.elf", 76024, "74.2 KB", true
+    StoreCategory::Games, "/games", "hilo.elf", 75720, "73.9 KB", true
   },
   {
     "pocketbgg", "POCKET BGG", "Pocket BGG",
@@ -393,67 +393,67 @@ inline const StoreItem kStoreItems[] = {
   {
     "handwriting", "HANDWRITING PAD", "Sổ Vẽ Tay",
     "20-page 4-style e-ink sketchbook", "Sổ phác thảo tay 4 loại bút 20 trang",
-    StoreCategory::Apps, "/apps", "handwriting.elf", 24272, "23.7 KB", true
+    StoreCategory::Apps, "/apps", "handwriting.elf", 24016, "23.5 KB", true
   },
   {
     "pregnancy", "PREGNANCY JOURNAL", "Nhật Ký Thai Kỳ",
     "Weekly growth guide & kick counter", "Theo dõi thai kỳ 40 tuần & đếm thai máy",
-    StoreCategory::Apps, "/apps", "pregnancy.elf", 38644, "37.7 KB", true
+    StoreCategory::Apps, "/apps", "pregnancy.elf", 38216, "37.3 KB", true
   },
   {
     "inksalah", "INKSALAH PRAYER", "Giờ Cầu Nguyện",
     "Offline Islamic prayer times & Qibla", "Tính giờ cầu nguyện & hướng Qibla",
-    StoreCategory::Apps, "/apps", "inksalah.elf", 65384, "63.9 KB", true
+    StoreCategory::Apps, "/apps", "inksalah.elf", 64948, "63.4 KB", true
   },
   {
     "bookofanswers", "BOOK OF ANSWERS", "Sách Giải Đáp",
     "Ask a question, tap or tilt for answer", "Đặt câu hỏi và lật trang nhận giải đáp",
-    StoreCategory::Apps, "/apps", "bookofanswers.elf", 42132, "41.1 KB", true
+    StoreCategory::Apps, "/apps", "bookofanswers.elf", 41696, "40.7 KB", true
   },
   {
     "rxnudge", "RX NUDGE", "Nhắc Uống Thuốc",
     "Medication schedule & adherence tracker", "Quản lý lịch uống thuốc & thống kê",
-    StoreCategory::Apps, "/apps", "rxnudge.elf", 212548, "207.6 KB", true
+    StoreCategory::Apps, "/apps", "rxnudge.elf", 212512, "207.5 KB", true
   },
   {
     "geometrytutor", "GEOMETRY TUTOR", "Gia Sư Hình Học",
     "21 interactive 7th-grade geometry lessons", "21 bài giảng & bài tập hình học sinh động",
-    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495932, "484.3 KB", true
+    StoreCategory::Apps, "/apps", "geometrytutor.elf", 495508, "483.9 KB", true
   },
   {
     "sddebugger", "SD DEBUGGER", "Kiểm Tra Thẻ SD",
     "SD benchmark, free space & power probe", "Đo tốc độ thẻ nhớ SD & thông số phần cứng",
-    StoreCategory::Apps, "/apps", "sddebugger.elf", 28604, "27.9 KB", true
+    StoreCategory::Apps, "/apps", "sddebugger.elf", 28056, "27.4 KB", true
   },
   {
     "edctools", "EDC TOOLS", "Công Cụ Bỏ Túi",
     "Bubble spirit level, unit converter & ICE", "Thước thủy IMU, đổi đơn vị & thẻ ICE",
-    StoreCategory::Apps, "/apps", "edctools.elf", 34920, "34.1 KB", true
+    StoreCategory::Apps, "/apps", "edctools.elf", 34812, "34.0 KB", true
   },
   {
     "stickylab", "STICKY LAB", "Phòng Thí Nghiệm",
     "E-ink dither, refresh & sensor workbench", "Kiểm tra dither màn hình, cảm ứng & cảm biến",
-    StoreCategory::Apps, "/apps", "stickylab.elf", 29808, "29.1 KB", true
+    StoreCategory::Apps, "/apps", "stickylab.elf", 29312, "28.6 KB", true
   },
   {
     "weather", "STICKY TIEMPO", "Thời Tiết",
     "5-day & 24h forecast, city search & SHT40", "Dự báo 5 ngày, 24h, tìm thành phố & cảm biến",
-    StoreCategory::Apps, "/apps", "weather.elf", 82816, "80.9 KB", true
+    StoreCategory::Apps, "/apps", "weather.elf", 82380, "80.4 KB", true
   },
   {
     "buseta", "BUS ETA", "Xe Buýt SG/HK",
     "Live Singapore & Hong Kong KMB bus ETAs", "Tra cứu giờ xe buýt Singapore & Hồng Kông",
-    StoreCategory::Apps, "/apps", "buseta.elf", 44928, "43.9 KB", true
+    StoreCategory::Apps, "/apps", "buseta.elf", 44500, "43.5 KB", true
   },
   {
     "micronotes", "MICRONOTES", "Ghi Chú Bàn Phím",
     "BLE HID writerdeck & .txt note editor", "Soạn thảo .txt hỗ trợ bàn phím Bluetooth",
-    StoreCategory::Apps, "/apps", "micronotes.elf", 37844, "37.0 KB", true
+    StoreCategory::Apps, "/apps", "micronotes.elf", 37416, "36.5 KB", true
   },
   {
     "streamdeck", "STREAM DECK", "Bảng Phím Tắt USB",
     "15-key landscape USB serial macro pad", "Bảng 15 phím tắt Stream Deck qua USB Serial",
-    StoreCategory::Apps, "/apps", "streamdeck.elf", 26048, "25.4 KB", true
+    StoreCategory::Apps, "/apps", "streamdeck.elf", 25624, "25.0 KB", true
   },
   {
     "lang-vi", "VIETNAMESE", "Tiếng Việt",
