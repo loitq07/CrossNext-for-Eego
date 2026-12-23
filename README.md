@@ -1,10 +1,16 @@
 <h1 align="center">
   <img src="site/assets/logo.svg#gh-light-mode-only" width="72" alt="CrossNext"><img src="site/assets/logo-dark.svg#gh-dark-mode-only" width="72" alt="CrossNext"><br>
-  CrossNext for Seeed reTerminal Sticky
+  CrossNext for EEGO Reader A4
 </h1>
 
 <p align="center">
-  A customized port of <b>CrossNext</b> bringing e-reading, productivity tools, study workflows, and games to the <b>Seeed reTerminal Sticky</b> (ESP32-S3 E-Ink).
+  A customized port of <b>CrossNext</b> bringing e-reading, productivity tools, study workflows, Bluetooth LE Audio TTS, and games to the <b>EEGO Reader A4</b> (ESP32-S3 E-Ink).
+</p>
+
+<p align="center">
+  <a href="README.es.md">Español</a> •
+  <a href="USER_GUIDE.md">User Guide</a> •
+  <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -20,18 +26,6 @@
   <a href="#-license--attribution">License</a>
 </p>
 
-## Get a reTerminal Sticky
-
-CrossNext runs on the reTerminal Sticky from Seeed Studio. If you don't have one yet, you can get it here: [reTerminal Sticky on Seeed Studio](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html?sensecap_affiliate=ErLqLjn&referring_service=link). Use the code `F4YQTP65` at checkout for 5% off.
-
-Full disclosure: this is an affiliate link, so I earn a small commission if you buy through it, at no extra cost to you. It helps support CrossNext development. Thank you!
-
-### Mua reTerminal Sticky
-
-CrossNext chạy trên reTerminal Sticky của Seeed Studio. Nếu bạn chưa có máy, bạn có thể mua tại đây: [reTerminal Sticky trên Seeed Studio](https://www.seeedstudio.com/reTerminal-Sticky-p-6861.html?sensecap_affiliate=ErLqLjn&referring_service=link). Dùng mã `F4YQTP65` khi thanh toán để được giảm 5%.
-
-Nói rõ luôn cho minh bạch: đây là link affiliate, bạn mua qua link này thì mình được một khoản hoa hồng nhỏ, giá bạn trả không đổi. Khoản này giúp mình tiếp tục phát triển CrossNext. Cảm ơn bạn!
-
 ---
 
 ## 🌟 Credits & Acknowledgements
@@ -40,63 +34,74 @@ This distribution is built on top of incredible open-source foundations. Sincere
 
 - **[manuelx900](https://github.com/manuelx900)** for **[CrossNext](https://github.com/manuelx900/CrossNext)**: The core firmware, Toybox UI architecture, PET virtual companion, study tools, and e-ink games.
 - **[CrossPoint Reader organization](https://github.com/crosspoint-reader/crosspoint-reader)** for **CrossPoint**: The underlying open-source e-reader operating system for ESP32.
-- **[Seeed Studio](https://www.seeedstudio.com/)** for the **reTerminal Sticky** hardware platform (ESP32-S3, 3.7" E-Ink, touch panel, Wi-Fi/BLE) and the [freeink-sdk](https://github.com/Seeed-Studio).
-- **[ma-r-s](https://github.com/ma-r-s/crossplay)** ([CrossPlay](https://github.com/ma-r-s/crossplay)) and community contributors ([CrossInk](https://github.com/uxjulia/CrossInk), [CrossDiTo](https://github.com/dito94/CrossDiTo), [VCodex](https://github.com/franssjz/cpr-vcodex)).
+- **[ma-r-s](https://github.com/ma-r-s/crossplay)** ([CrossPlay](https://github.com/ma-r-s/crossplay)) & **FreeInk SDK**, along with community contributors ([CrossInk](https://github.com/uxjulia/CrossInk), [CrossDiTo](https://github.com/dito94/CrossDiTo), [VCodex](https://github.com/franssjz/cpr-vcodex)).
+- **[CrossFade](https://github.com/crossfade-reader/crossfade-reader)**, **[arduino-espeak-ng](https://github.com/pschatzmann/arduino-espeak-ng)** (GPLv3), and **liblc3** (Apache-2.0) for the Bluetooth LE Audio text-to-speech stack.
 
 ---
 
 ## ✨ Key Features & Hardware Adaptations
 
-### 1. Hardware Adaptation for Seeed reTerminal Sticky
-- **Hardware-tailored Settings**: Cleaned up system menus to hide controls not present on the reTerminal Sticky hardware (such as dual frontlight warmth/brightness sliders).
-- **Power & Sleep Management**: Optimized wakeup routines and USB power charging behavior for the Sticky's hardware power rail.
-- **Reader Home Navigation Fix**: Corrected reader activity stack behavior so pressing Home reliably returns to the shelf.
+### 1. Hardware Support for EEGO Reader A4 (`eego_a4`)
+- **SoC & Memory**: **ESP32-S3 N16R8** with 16 MB DIO Flash (dual ~7.94 MB OTA app slots in [`partitions.csv`](partitions.csv)) and 8 MB OPI PSRAM.
+- **Display (`UC8279C`)**: **768 × 552** panel (552 × 768 portrait logical frame with rounded-corner viewable insets `{24, 24, 8, 24}`), async B/W base refreshes, parallel PSRAM anti-aliased grayscale staging, and `BUSY` ISR waits.
+- **Touch & Physical Keys**:
+  - **GSLX680** capacitive touch panel + capacitive **Home** key (configurable short tap, double tap, and 700 ms hold in **Settings → Controls → Home Button Gestures**).
+  - Side navigation keys (**Up** / **Down**) and **Power** button; **Back** via left-to-right edge swipe.
+- **Frontlight (`LM3630A`)**: Runtime-probed I²C dual-temperature frontlight with live **Brightness** and **Warmth** sliders in Quick Settings (automatically hidden on lightless retail units).
+- **Storage, RTC & USB**: Dedicated **HSPI** microSD bus, **PCF8563** RTC on the shared I²C bus, and native **USB-MSC** drive mode.
+- **Power & Wi-Fi Reliability**: Multi-sample ADC battery monitoring with 1% linear interpolation and deep-sleep RTC persistence, plus PSRAM-first Wi-Fi allocation fallback for reliable scanning, App Store syncing, and OTA updates.
 
-### 2. Multi-byte UTF-8 Typography Engine (`PixelText.h`)
-- **UTF-8 Natural Casing**: Replaced single-byte ASCII title/sentence-casing in `copyNatural()` and `copyCaps()` with a universal multi-byte UTF-8 engine supporting Latin-1 Supplement, Latin Extended-A, and Latin Extended Additional blocks.
-- **Clean Text Rendering**: Eliminates irregular capitalization artifacts across app lists, headers, and games (e.g. shelf headers now correctly capitalize full Unicode sequences, and list items display in clean Title Case).
-- **Standard Keyboard Controls**: Keeps global control keys intact (`OK`, `Space`, `Shift`, `Del`, `ABC`, `?123`) without mistranslations on virtual input keyboards.
+### 2. EPUB Read Aloud & Bluetooth LE Audio TTS
+- **EPUB Read Aloud**: Open **Reader Menu → Read Aloud** inside an EPUB to synthesize pages with **eSpeak-NG** over **Bluetooth LE Audio** earbuds (LC3 48 kHz / 10 ms) with automatic page turns across chapters, voice selection (`Auto` / `VI` / `EN`), speech rate (`130–250` WPM), and live volume control (`40%–100%`).
+- **Standalone TTS App**: Manage LE Audio earbud pairing/connection and play Vietnamese/English samples or `/tts.txt` from microSD via **Apps → TTS (LE Audio)**.
+  > **Note**: Classic Bluetooth (A2DP) audio devices are not supported on ESP32-S3; LE Audio earbuds with Just-Works LE pairing and LC3 48 kHz / 10 ms are required.
 
-### 3. Comprehensive Localization
-- Full interface localization across all 4,063 system, reader, tool, and game keys.
-- Supported languages include **English**, **Spanish**, and **Vietnamese**, selectable directly from **Settings → System → Language**.
+### 3. Reader Highlights, UTF-8 Typography & Localization
+- **Plato-style Hold-Drag-Lift Highlights** *(v2.2.13-beta+)*: Hold on a word and drag across text in one continuous gesture to auto-save multi-word highlights (2+ words) to the book and `/My Clippings.txt`. Holding and lifting on a single word preserves the **Translate / Define** action bar.
+- **Multi-byte UTF-8 Typography Engine (`PixelText.h`)**: Clean Unicode & Vietnamese diacritic rendering across shelf headers, menus, reader UI, and virtual keyboards.
+- **Localization**: English is built into the firmware, with downloadable language packs (including `vi.cplang` for Vietnamese) available on the [Releases page](https://github.com/loitq07/CrossNext-for-Eego/releases) and via App Store sync, selectable in **Settings → System → Language**.
 
 ### 4. Read, Study & Play
-- **Reader**: EPUB, TXT, Markdown, and XTC/XTCH support with customizable typography, bookmarks, and reading progress.
-- **Study Suite**: Flashcards with spaced repetition (FSRS), vocabulary review, Anki import, and dictionary lookup.
-- **PET Companion**: Virtual reading pet that grows with your reading goals, furnishing rooms, and tracking reading streaks.
-- **Games Shelf**: 16 e-ink optimized games (Chess, Checkers, Go, Minesweeper, Picross, Wordle, 2048, The Intercept, Battleship, Solitaire, Hearts, Murdle, Sudoku, and more).
+- **Reader**: EPUB, TXT, Markdown, and XTC/XTCH support with customizable typography, bookmarks, clippings, KOReader Sync, and OPDS catalogs.
+- **Study Suite**: Flashcards with spaced repetition (FSRS), vocabulary review (Words), Anki import, and dictionary lookup.
+- **PET Companion**: Virtual reading pet that grows with your reading goals, room furnishings, and reading streaks.
+- **Apps, Plugins & Games**: Built-in productivity tools, App Store native modules & Plugin Hub, and e-ink optimized games (Chess, Checkers, Go, Minesweeper, Picross, Wordle, 2048, The Intercept, Battleship, Solitaire, Hearts, Murdle, Carnivoro, Sudoku, and more).
 
 ---
 
 ## 🚀 Flashing & Installation
 
-Pre-built binaries are available on the [Releases page](https://github.com/loitq07/CrossNext-for-Sticky/releases).
+Pre-built binaries are available on the [Releases page](https://github.com/loitq07/CrossNext-for-Eego/releases).
 
 ### Release Assets
-- `CrossNext-Sticky-v1.4.0-factory.bin`: Full factory image flashed at offset `0x0000` (contains bootloader, partition table, boot_app0, and application).
-- `CrossNext-Sticky-v1.4.0-app.bin`: Application partition only, flashed at offset `0x10000`.
-- `CrossNext-Sticky-v1.4.0.zip`: Complete distribution package including binaries, patch, and checksums.
+- `CrossNext-Eego-<TAG>-factory.bin`: Full factory image flashed at offset `0x0` (contains bootloader, partition table, and application). Use this for initial USB installation.
+- `CrossNext-Eego-<TAG>-app.bin` / `firmware-eego_a4.bin`: Application-only image (flashed at `0x10000`, or used for microSD / Wi-Fi OTA updates).
+- `CrossNext-Eego-<TAG>.zip`: Complete distribution package including binaries, `otadata-blank.bin`, and `SHA256SUMS.txt`.
+- `vi.cplang`: Vietnamese language pack (copy to `/languages/` on microSD, or sync from Home / App Store).
 
-### Flashing via `esptool.py` (Recommended)
+### Flashing via `esptool.py` (Recommended for First Install)
 
-Connect your reTerminal Sticky to your computer via USB-C and identify the serial port (e.g. `COM9` on Windows or `/dev/ttyUSB0` on Linux/macOS):
+Connect your EEGO Reader A4 to your computer via USB-C and identify the serial port (e.g. `COM9` on Windows or `/dev/ttyACM0` / `/dev/ttyUSB0` on Linux/macOS):
 
 ```bash
-# Flash the complete factory firmware image
-esptool.py --chip esp32s3 --port <PORT> --baud 921600 write_flash 0x0 CrossNext-Sticky-v1.4.0-factory.bin
+# Flash the complete factory firmware image (example: v2.2.10)
+esptool.py --chip esp32s3 --port <PORT> --baud 921600 write_flash 0x0 CrossNext-Eego-v2.2.10-factory.bin
 
-# Erase the coredump region
+# Optional: erase the coredump region
 esptool.py --chip esp32s3 --port <PORT> --baud 921600 erase_region 0xff0000 0x10000
 ```
 
-> **Note**: When connected via USB after a reset, the reTerminal Sticky enters battery-charging standby. Press and hold the physical **Power** button on the device to wake it up into the main interface.
-
 ### Flashing via Web Browser (Web Flasher)
 You can use [ESP Web Tools (esptool-js)](https://espressif.github.io/esptool-js/) in Chrome or Edge:
-1. Connect the reTerminal Sticky via USB.
-2. Select your serial port and choose `CrossNext-Sticky-v1.4.0-factory.bin` at offset `0x0`.
+1. Connect the EEGO Reader A4 via USB-C.
+2. Select your serial port and choose `CrossNext-Eego-<TAG>-factory.bin` at offset `0x0`.
 3. Click **Program**.
+
+### Updating via Wi-Fi OTA or microSD
+- **Wi-Fi OTA**: Open **Settings → Device → Check for Updates** (enable **Beta updates** in **Settings → Device** if you want to test pre-releases such as `v2.2.13`).
+- **microSD Update**: Copy `CrossNext-Eego-<TAG>-app.bin` (or `firmware-eego_a4.bin`) to your microSD card and select it in **Settings → Device → Update firmware** (do **not** select `-factory.bin`).
+
+> **OTA Note**: During the first ~1 minute of an OTA update, progress stays at **0%** while the device erases the 8 MB OTA partition (`esp_ota_begin()`). Keep the device powered on until the download progresses and it reboots automatically.
 
 ---
 
@@ -115,38 +120,47 @@ Join our Discord server to connect with other users, ask questions, propose feat
 
 ### Prerequisites
 - Python 3.10+
-- PlatformIO Core
+- PlatformIO Core (`pioarduino/platformio-core`)
+- `esptool` (if creating a merged factory image)
 
 ### Build Steps
 
 ```bash
 # Clone the repository
-git clone https://github.com/loitq07/CrossNext-for-Sticky.git
-cd CrossNext-for-Sticky
+git clone https://github.com/loitq07/CrossNext-for-Eego.git
+cd CrossNext-for-Eego
 
 # Set up virtual environment
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install platformio
+pip install -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip esptool pyyaml
 
-# Generate i18n translation tables
-python scripts/gen_i18n.py
+# Generate App Store resource header
+python tools_local/sticky_sd_resources.py --ota .cache/ota_res --cache .cache
 
-# Build firmware for reTerminal Sticky
-platformio run -e gh_release_sticky
+# Build firmware for EEGO Reader A4
+pio run -e gh_release_eego_a4
 ```
 
-The resulting factory image is generated at `.pio/build/gh_release_sticky/firmware.factory.bin`.
+The compiled application image is generated at `.pio/build/gh_release_eego_a4/firmware.bin`. To merge a full factory image for flashing at `0x0`:
+
+```bash
+esptool.py --chip esp32s3 merge_bin -o firmware-eego_a4-factory.bin \
+  --flash_mode keep --flash_size keep \
+  0x0     .pio/build/gh_release_eego_a4/bootloader.bin \
+  0x8000  .pio/build/gh_release_eego_a4/partitions.bin \
+  0x10000 .pio/build/gh_release_eego_a4/firmware.bin
+```
 
 ---
 
 ## 📄 License & Attribution
 
-This project is licensed under the same open-source terms as upstream CrossNext and CrossPoint (GPL / MIT respectively). Please respect original licenses, copyright notices, and bundled asset attributions when redistributing or modifying.
+This project is licensed under the same open-source terms as upstream CrossNext and CrossPoint (GPL / MIT respectively), with `arduino-espeak-ng` under GPLv3 and `liblc3` under Apache-2.0. Please respect original licenses, copyright notices, and bundled asset attributions when redistributing or modifying.
 
 ### Third-Party MIT App Credits
 
-CrossNext App Store modules include native ports from MIT-licensed community reTerminal Sticky & PocketPlay projects (full attributions in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)):
+CrossNext App Store modules include native ports from MIT-licensed community e-reader projects (full attributions in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)):
 
 - **PocketPlay / PocketBGG** by [Srijith (`jsrijith/pocketplay`)](https://github.com/jsrijith/pocketplay) — MIT
 - **Sticky Toybox** (`Blackjack`, `Tower of Hanoi`, `Memory`, `Codebreaker`, `Higher or Lower`, `Coin/Picker/Recipes`, `Spirit Level`) by [z4b333 (`z4b333/sticky-toybox`)](https://github.com/z4b333/sticky-toybox) — MIT

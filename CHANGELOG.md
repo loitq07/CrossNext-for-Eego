@@ -1,5 +1,28 @@
 # CrossNext changes
 
+## EEGO Reader A4 v2.2.13 (Beta) — 2026-12-22
+
+- Add Plato-style hold-drag-lift auto-save highlights in the EPUB reader (`ClipSelectionActivity`, `EpubReaderActivity`, `MappedInputManager`, `ClippingsManager`): dragging across 2+ words saves the highlight immediately to the book and `/My Clippings.txt` with a **Clipping Saved** popup (**Delete**, **Edit**, **Done**), while holding on a single word preserves **Translate / Define**.
+- Includes all ADC battery stability fixes from v2.2.11 (Beta).
+
+See [EEGO v2.2.13 release notes](docs/releases/CrossNext-Eego-v2.2.13.md).
+
+## EEGO Reader A4 v2.2.11 (Beta) — 2026-12-22
+
+- Fix ADC battery readings jumping to `100%` on the Dot Clock sleep screen and Home unlock on EEGO Reader A4 (`BatteryMonitor`, `HalPowerManager`, `DotClockSleep`): multi-sample trimmed ADC reads on `GPIO 10`, 1% linear interpolation over `LIION_NOTCH_MV`, and deep-sleep persistence via `RTC_DATA_ATTR`.
+
+See [EEGO v2.2.11 release notes](docs/releases/CrossNext-Eego-v2.2.11.md).
+
+## EEGO Reader A4 v2.2.10 — 2026-12-21
+
+- First official OTA & App Store release for **EEGO Reader A4** (`eego_a4`, ESP32-S3, 768×552 UC8279C + GSLX680 touch + LM3630A dual-temp frontlight).
+- Fix `GPIO 40` MISO conflict between display `FSPI` and dedicated `HSPI` microSD in `EpdBus`.
+- Enable PSRAM-first Wi-Fi allocation fallback below 76 KB internal RAM for reliable Wi-Fi scanning and connection.
+- Optimize `Uc8279cA4Driver` page-turn speed with async B/W base refreshes, parallel PSRAM AA staging, `BUSY` ISR waits, and removal of redundant `DTM1` fills.
+- Port CrossNext v2.2.9 beta features including eSpeak-NG + Bluetooth LE Audio TTS, capacitive Home key bindings, Quick Settings frontlight sliders, Vietnamese language pack (`vi.cplang`), and App Store native modules.
+
+See [EEGO v2.2.10 release notes](docs/releases/CrossNext-Eego-v2.2.10.md).
+
 ## Sticky v1.4.11 — 2026-11-11
 
 - Add Plugin Hub support: Settings → System → Plugins offers "Install Plugin Hub" until the Hub is on the SD card, then lists and installs community plugins from it.

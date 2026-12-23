@@ -1,15 +1,15 @@
 # Security
 
-CrossNext is e-reader firmware for Xteink X4 Pro, based on CrossPlay,
-CrossPoint Reader and the FreeInk SDK.
+CrossNext for EEGO Reader A4 is e-reader firmware for the EEGO Reader A4
+(ESP32-S3), based on CrossNext, CrossPlay, CrossPoint Reader and the FreeInk SDK.
 
 ## Reporting a vulnerability
 
-Use this repository's [Security page](https://github.com/manuelx900/CrossNext/security)
+Use this repository's [Security page](https://github.com/loitq07/CrossNext-for-Eego/security)
 and private vulnerability reporting when that option is enabled. Do not post
 credentials, private reading data or a working exploit in a public issue.
 Non-sensitive crashes and reproducible defects can be reported through
-[GitHub Issues](https://github.com/manuelx900/CrossNext/issues).
+[GitHub Issues](https://github.com/loitq07/CrossNext-for-Eego/issues).
 
 Include the firmware version, device model and reproduction steps. Remove
 Wi-Fi details, tokens, personal documents and device identifiers from logs or

@@ -1,12 +1,12 @@
 # CrossNext User Guide
 
-Welcome to the **CrossNext** firmware, a fork of CrossPlay and CrossPoint for the Xteink X4 Pro and the Seeed reTerminal Sticky. This guide outlines the hardware controls, navigation, and reading features of the device.
+Welcome to the **CrossNext** firmware for the **EEGO Reader A4** (built on CrossNext, CrossPlay, and CrossPoint with shared support for the Xteink X4 Pro and Seeed reTerminal Sticky). This guide outlines the hardware controls, navigation, and reading features of the device.
 
 - [CrossNext User Guide](#crossnext-user-guide)
   - [1. Hardware Overview](#1-hardware-overview)
     - [Button Layout](#button-layout)
     - [Taking a Screenshot](#taking-a-screenshot)
-    - [Frontlight (X4 Pro only)](#frontlight-x4-pro-only)
+    - [Frontlight (EEGO Reader A4 / X4 Pro)](#frontlight-eego-reader-a4--x4-pro)
   - [2. Power \& Startup](#2-power--startup)
     - [Power On / Off](#power-on--off)
     - [First Launch](#first-launch)
@@ -66,19 +66,21 @@ those four as buttons applies to the older X4.
 
 | Device                      | Buttons                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **EEGO Reader A4**          | Two side keys (**Up** / **Down**), **Power**, and a capacitive **Home** key below the panel                         |
 | **Xteink X4 Pro**           | Two side keys (previous page / next page), **Power**, and a capacitive **Home** key below the panel                   |
 | **Seeed reTerminal Sticky** | The same two side keys, plus one **Confirm/Power** key: a click confirms, a hold sleeps                               |
 | **Xteink X4** (upstream)    | **Back**, **Confirm**, **Left**, **Right** on the bottom edge, plus **Power**, **Side Up**, **Side Down**, **Reset**   |
 
 Everything else is touch. **Back is a left-to-right swipe** from the left
 quarter of the panel. **Home** is a tap on the capacitive key below the panel on
-the X4 Pro, and a bottom-edge up-swipe on a board without one; it leaves any app
-from anywhere. The reasoning, and what the two-key budget forbids, is in
-[docs/buttons.md](docs/buttons.md).
+the EEGO Reader A4 and X4 Pro (with configurable tap, double-tap, and 700 ms hold
+actions on EEGO Reader A4), and a bottom-edge up-swipe on a board without one;
+it leaves any app from anywhere. The reasoning, and what the two-key budget
+forbids, is in [docs/buttons.md](docs/buttons.md).
 
 **[Controls Settings](#363-controls)** remaps the front button row, so it
-appears only on a board that has one. The X4 Pro and the Sticky are touch
-devices and do not show it.
+appears only on a board that has one. The EEGO Reader A4, X4 Pro, and Sticky are
+touch devices and do not show it.
 
 ### Taking a Screenshot
 
@@ -86,15 +88,15 @@ When the Power button and the lower side button (Side Down) are pressed at the s
 
 Alternatively, while reading a book, open the reader menu and select **Take screenshot** -- by tapping the centre of the page on the X4 Pro, or with the **Confirm** button on a device that has one.
 
-### Frontlight (X4 Pro only)
+### Frontlight (EEGO Reader A4 / X4 Pro)
 
-The X4 Pro has a built-in frontlight with adjustable brightness and warmth. It is controlled from a swipe panel rather than the Settings menu:
+Frontlit **EEGO Reader A4** units (probed at boot for the LM3630A I²C controller; lightless retail units automatically hide frontlight controls) and the **X4 Pro** have a built-in frontlight with adjustable brightness and warmth. It is controlled from a swipe panel rather than the Settings menu:
 
 * **Open the frontlight panel:** Swipe down from the top edge of the screen, from almost any screen (Home, Browse Files, Reading Mode, etc.). Drag the brightness and warmth sliders to adjust the light live, or tap the sun icon to turn it on or off.
-* **Quick toggle:** Double-click the **Power** button to turn the frontlight on or off instantly, without opening the panel.
+* **Quick toggle:** On **EEGO Reader A4**, double-tap the capacitive **Home** key (configurable in **Settings → Controls → Home Button Gestures**). On **X4 Pro**, double-click the **Power** button to turn the frontlight on or off instantly, without opening the panel.
 
 > [!NOTE]
-> Frontlight brightness and warmth are intentionally not listed in **[Display Settings](#361-display)** — the swipe panel is the only place to adjust them. The on/off state can also be toggled with the Power-button double-click above.
+> Frontlight brightness and warmth are intentionally not listed in **[Display Settings](#361-display)** — the swipe panel is the only place to adjust them. The on/off state can also be toggled with the quick toggle above.
 
 If the frontlight doesn't come back on after the device wakes from sleep, check **Restore Light on Wake** in **[Display Settings](#361-display)** (on by default). Turning it off is intentional if you'd rather have the light stay off on wake and switch it on yourself each time — but it's easy to forget you changed it.
 
