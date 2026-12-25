@@ -1,5 +1,15 @@
 # CrossNext changes
 
+## EEGO Reader A4 v2.2.15 (Beta) — 2026-12-25
+
+- Build both anti-aliasing gray planes in PSRAM when internal RAM is short, keeping page turns overlapped with the panel refresh.
+- Reduce ghosting: clean refresh every 8 list paints and 6 Home paints, and every 10 pages while reading on new installs.
+- Prefetch the next page sooner and wait 1.5 s idle before lowering the CPU clock.
+- Add 20, 22 and 24 pt reader font sizes for vector fonts and microSD bitmap fonts that include them.
+- Restore file and folder checkboxes on the web File Transfer page.
+
+See [EEGO v2.2.15 release notes](docs/releases/CrossNext-Eego-v2.2.15.md).
+
 ## EEGO Reader A4 v2.2.13 (Beta) — 2026-12-22
 
 - Add Plato-style hold-drag-lift auto-save highlights in the EPUB reader (`ClipSelectionActivity`, `EpubReaderActivity`, `MappedInputManager`, `ClippingsManager`): dragging across 2+ words saves the highlight immediately to the book and `/My Clippings.txt` with a **Clipping Saved** popup (**Delete**, **Edit**, **Done**), while holding on a single word preserves **Translate / Define**.

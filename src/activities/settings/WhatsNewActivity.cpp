@@ -37,17 +37,17 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Highlight tự lưu kiểu Plato (beta)";
-    rowSubtitles_[0] = "Giữ ngón rồi kéo liền mạch và nhấc tay để lưu ngay; hiện menu Xóa / Sửa đoạn đánh dấu";
+    rowLabels_[0] = "1. Đọc mượt hơn, ít bóng mờ (beta)";
+    rowSubtitles_[0] = "Chữ khử răng cưa ổn định hơn, phản hồi nhanh hơn, làm sạch màn hình thường xuyên hơn";
 
-    rowLabels_[1] = "2. Giữ nguyên tra từ / dịch 1 chữ & sửa pin v2.2.11";
-    rowSubtitles_[1] = "Nhấc 1 chữ (vùng đệm 14px) giữ Dịch / Định nghĩa; ổn định đọc ADC pin qua deep sleep";
+    rowLabels_[1] = "2. Thêm cỡ chữ 20, 22 và 24 pt";
+    rowSubtitles_[1] = "Dùng với font vector và font trên thẻ nhớ có sẵn các cỡ này";
 
-    rowLabels_[2] = "3. Đọc to sách EPUB & TTS qua LE Audio";
-    rowSubtitles_[2] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
+    rowLabels_[2] = "3. Highlight tự lưu kiểu Plato (v2.2.13)";
+    rowSubtitles_[2] = "Giữ ngón, kéo liền mạch rồi nhấc tay để lưu ngay; giữ 1 chữ vẫn mở Dịch / Định nghĩa";
 
-    rowLabels_[3] = "4. Cân đối icon, vùng chạm 3x3 & Thời Tiết";
-    rowSubtitles_[3] = "Icon đồng đều, xem README.md có định dạng, font UI thẻ nhớ, ẩn mục & Thời Tiết";
+    rowLabels_[3] = "4. Đọc to sách EPUB & TTS qua LE Audio";
+    rowSubtitles_[3] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
     rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
