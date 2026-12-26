@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <Logging.h>
 #include <esp_heap_caps.h>
+#include <esp_memory_utils.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/idf_additions.h>
 #include <freertos/task.h>
@@ -29,12 +30,23 @@
 #include "data/phontab.h"
 #include "data/vi_dict.h"
 
+// arduino-espeak-ng's ReadPhFile() assigns flash .rodata pointers from
+// espeak_mem_map() directly into phoneme_tab_data/phoneme_index/phondata_ptr/tunes,
+// and FreePhData() inside espeak_Terminate() calls espeak_free() on them.
+// On ESP32-S3, DROM and PSRAM share 0x3Cxxxxxx, so require !esp_ptr_external_ram()
+// alongside esp_ptr_in_drom() so PSRAM heap allocations are still freed normally.
+extern "C" void __real_espeak_free(void* ptr);
+extern "C" void __wrap_espeak_free(void* ptr) {
+  if (!ptr) return;
+  if (esp_ptr_in_drom(ptr) && !esp_ptr_external_ram(ptr)) return;
+  __real_espeak_free(ptr);
+}
+
 namespace ttsdemo {
 namespace {
 
 constexpr uint32_t kTaskStack = 12 * 1024;
 constexpr size_t kMaxChunk = 400;
-constexpr uint32_t kOutRate = audio::le::kRate;  // 48000 Hz
 
 file_systems::FileSystemMemory& memoryFs() {
   static file_systems::FileSystemMemory fs("/mem");
@@ -59,8 +71,9 @@ class LePcmSink final : public Print {
  public:
   explicit LePcmSink(const std::atomic<bool>& abort) : abort_(abort) {}
 
-  void reset(const uint32_t inRate) {
+  void reset(const uint32_t inRate, const uint32_t outRate = 48000) {
     inRate_ = inRate ? inRate : 22050u;
+    outRate_ = outRate ? outRate : 48000u;
     haveOdd_ = false;
     odd_ = 0;
     hasPrev_ = false;
@@ -114,15 +127,15 @@ class LePcmSink final : public Print {
         emitSample(curr);
         continue;
       }
-      // Emit 48 kHz frames while interpolating between prev_ (at phase 0) and curr (at inRate_ step).
-      while (phase_ < kOutRate) {
+      // Emit outRate_ frames while interpolating between prev_ (at phase 0) and curr (at inRate_ step).
+      while (phase_ < outRate_) {
         const int32_t interp =
             static_cast<int32_t>(prev_) + ((static_cast<int32_t>(curr) - prev_) * static_cast<int32_t>(phase_)) /
-                                              static_cast<int32_t>(kOutRate);
+                                              static_cast<int32_t>(outRate_);
         emitSample(static_cast<int16_t>(interp));
         phase_ += inRate_;
       }
-      phase_ -= kOutRate;
+      phase_ -= outRate_;
       prev_ = curr;
     }
     if (outFrames_ > 0) {
@@ -144,6 +157,7 @@ class LePcmSink final : public Print {
   static constexpr size_t kOutChunk = 240;  // 5 ms at 48 kHz
   const std::atomic<bool>& abort_;
   uint32_t inRate_ = 22050;
+  uint32_t outRate_ = 48000;
   bool haveOdd_ = false;
   uint8_t odd_ = 0;
   bool hasPrev_ = false;
@@ -213,6 +227,7 @@ bool EspeakTts::begin() {
   quit_ = false;
   abort_ = false;
   done_ = false;
+  speakFailed_ = false;
   setState(State::Loading);
   TaskHandle_t handle = nullptr;
   BaseType_t ok = xTaskCreatePinnedToCoreWithCaps(&EspeakTts::taskEntry, "espeak", kTaskStack, this, 3, &handle, 0,
@@ -254,6 +269,7 @@ void EspeakTts::end() {
 
 void EspeakTts::say(const std::string& text, const char* voice) {
   if (!task_) return;
+  speakFailed_ = false;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     pending_.reset(new (std::nothrow) Request{text, voice ? voice : "vi"});
@@ -263,6 +279,7 @@ void EspeakTts::say(const std::string& text, const char* voice) {
 }
 
 void EspeakTts::stop() {
+  speakFailed_ = false;
   {
     std::lock_guard<std::mutex> lock(mutex_);
     pending_.reset();
@@ -300,14 +317,21 @@ bool EspeakTts::initEngine() {
 
 void EspeakTts::speak(const Request& request) {
   setState(State::Speaking);
+  speakFailed_ = false;
   auto& out = audio::Output::get();
 
-  setNote("Đang mở luồng LE Audio...");
+  setNote(out.route() == audio::OutputRoute::Usb ? "Đang chờ tai nghe USB-C..." : "Đang mở luồng LE Audio...");
   if (!out.openAndStartStream(abort_, 15000)) {
     if (!abort_.load()) {
-      audio::LeLinkStatus ls;
-      if (audio::LeLink* link = out.leLink()) link->status(ls);
-      setNote(connectFailureText(ls));
+      speakFailed_ = true;
+      if (out.route() == audio::OutputRoute::Usb) {
+        const char* err = out.usbLastError();
+        setNote((err && err[0]) ? err : "Không thấy tai nghe USB-C");
+      } else {
+        audio::LeLinkStatus ls;
+        if (audio::LeLink* link = out.leLink()) link->status(ls);
+        setNote(connectFailureText(ls));
+      }
     }
     setState(State::Ready);
     return;
@@ -322,7 +346,7 @@ void EspeakTts::speak(const Request& request) {
     }
   }
   espeak_SetParameter(espeakRATE, rate_.load(), 0);
-  if (g_sink) g_sink->reset(sampleRate_);
+  if (g_sink) g_sink->reset(sampleRate_, out.streamSampleRate());
 
   const uint32_t t0 = millis();
   const std::string& text = request.text;
