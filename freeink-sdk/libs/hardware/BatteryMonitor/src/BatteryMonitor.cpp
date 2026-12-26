@@ -537,6 +537,10 @@ bool BatteryMonitor::hasM5Pm1Backend() const {
   return BoardConfig::isM5StackPaperColor() || BoardConfig::isPaperMono();
 }
 
+namespace {
+uint16_t adcMillivoltsToPercentage(uint16_t millivolts, bool charging);
+}  // namespace
+
 uint16_t BatteryMonitor::readPercentage() const {
 #if FREEINK_BATTERY_I2C_GAUGE
   // Runtime, per active profile: gauge boards (X3, LilyGo, X4 Pro) read SoC over I2C;
@@ -554,7 +558,7 @@ uint16_t BatteryMonitor::readPercentage() const {
   }
   if (!hasAdcBackend()) return 0;
   const uint16_t mv = readMillivolts();
-  return BoardConfig::isEegoA4() ? percentageFromMillivoltsInterpolated(mv) : percentageFromMillivolts(mv);
+  return adcMillivoltsToPercentage(mv, isCharging());
 }
 
 bool BatteryMonitor::readPercentageChecked(uint16_t& out) const {
@@ -574,7 +578,7 @@ bool BatteryMonitor::readPercentageChecked(uint16_t& out) const {
   }
   if (!hasAdcBackend()) return false;
   const uint16_t mv = readMillivolts();
-  out = BoardConfig::isEegoA4() ? percentageFromMillivoltsInterpolated(mv) : percentageFromMillivolts(mv);
+  out = adcMillivoltsToPercentage(mv, isCharging());
   return true;
 }
 
@@ -641,14 +645,13 @@ BatteryMonitor::Status BatteryMonitor::readStatus() const {
     status.supported = true;
     status.millivolts = readMillivolts();
     status.millivoltsKnown = status.millivolts > 0;
-    if (status.millivoltsKnown) {
-      status.percentage = BoardConfig::isEegoA4() ? percentageFromMillivoltsInterpolated(status.millivolts)
-                                                  : percentageFromMillivolts(status.millivolts);
-      status.percentageKnown = true;
-    }
     if (_chargeStatusPin >= 0) {
       status.chargingKnown = true;
       status.charging = digitalRead(_chargeStatusPin) == chargeActiveLevel();
+    }
+    if (status.millivoltsKnown) {
+      status.percentage = adcMillivoltsToPercentage(status.millivolts, status.chargingKnown && status.charging);
+      status.percentageKnown = true;
     }
   }
   return status;
@@ -878,3 +881,29 @@ uint16_t BatteryMonitor::percentageFromMillivoltsInterpolated(uint16_t millivolt
   }
   return 100;
 }
+
+namespace {
+// Converts an ADC battery reading to percentage, compensating on EEGO A4 for
+// the terminal voltage boost caused by active charging current (since EEGO A4
+// cannot pause charging while sampling ADC).
+uint16_t adcMillivoltsToPercentage(uint16_t millivolts, const bool charging) {
+  if (!BoardConfig::isEegoA4()) {
+    return BatteryMonitor::percentageFromMillivolts(millivolts);
+  }
+  // Subtract ~200 mV I*R rise in CC phase, tapering linearly to 0 mV at 4200 mV
+  // as CV current tapers toward termination.
+  constexpr uint16_t kEegoChargeCompMaxMv = 200;
+  constexpr uint16_t kEegoChargeCompTaperStartMv = 4000;
+  constexpr uint16_t kEegoChargeCompFullMv = LIION_NOTCH_MV[10];
+  if (charging && millivolts > 0 && millivolts < kEegoChargeCompFullMv) {
+    const uint16_t comp =
+        millivolts <= kEegoChargeCompTaperStartMv
+            ? kEegoChargeCompMaxMv
+            : static_cast<uint16_t>((static_cast<uint32_t>(kEegoChargeCompMaxMv) *
+                                     (kEegoChargeCompFullMv - millivolts)) /
+                                    (kEegoChargeCompFullMv - kEegoChargeCompTaperStartMv));
+    millivolts = millivolts > comp ? static_cast<uint16_t>(millivolts - comp) : 0;
+  }
+  return BatteryMonitor::percentageFromMillivoltsInterpolated(millivolts);
+}
+}  // namespace

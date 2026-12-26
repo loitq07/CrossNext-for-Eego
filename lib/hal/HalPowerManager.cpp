@@ -35,6 +35,72 @@ RTC_DATA_ATTR uint32_t rtcBatteryMagic = 0;
 RTC_DATA_ATTR uint16_t rtcBatteryTenths = 0;
 RTC_DATA_ATTR bool rtcBatteryHadCharger = false;
 bool allowUpwardReconcileOnWake = false;
+bool adcWakeSamplePending = false;
+bool adcLastCharging = false;
+unsigned long adcLastChargeStepMs = 0;
+
+namespace {
+// Advances the smoothed ADC battery level (in tenths of a percent, 0..1000).
+// Prevents plug-in voltage spikes from jumping instantaneously while allowing
+// deep-sleep wake reconciliation and realistic time-bounded charging climbs.
+int updateAdcBatteryTenths(const int cachedTenths, const int targetTenths, const bool charging, const bool wakeSample,
+                           const bool allowWakeUpward, const bool wasCharging, const unsigned long nowMs,
+                           unsigned long& lastChargeStepMs) {
+  if (cachedTenths == 0) {
+    lastChargeStepMs = charging ? nowMs : 0;
+    return targetTenths;
+  }
+
+  if (wakeSample) {
+    if (charging) {
+      lastChargeStepMs = nowMs;
+    } else {
+      lastChargeStepMs = 0;
+    }
+    if (targetTenths > cachedTenths) {
+      // Only snap upward on wake if the device was already charging before sleep
+      // or gained >= 15% (e.g. charged significantly while asleep).
+      constexpr int kWakeUntrackedChargeJumpTenths = 150;
+      if (allowWakeUpward || targetTenths - cachedTenths >= kWakeUntrackedChargeJumpTenths) {
+        return targetTenths;
+      }
+      return cachedTenths;
+    }
+    if (charging) return cachedTenths;
+    return (cachedTenths * 9 + targetTenths) / 10;
+  }
+
+  if (!charging) {
+    lastChargeStepMs = 0;
+    // Off-charger rest voltage can rebound slightly when idle; never creep upward.
+    if (targetTenths >= cachedTenths) return cachedTenths;
+    return (cachedTenths * 9 + targetTenths) / 10;
+  }
+
+  // Anchor the charge slew timer on the unplug->plug edge or while waiting for
+  // compensated voltage to catch up, so neither drops nor backlog jumps happen.
+  if (!wasCharging || targetTenths <= cachedTenths) {
+    lastChargeStepMs = nowMs;
+    return cachedTenths;
+  }
+
+  // Cap awake charging climb at 0.1% per 3 s (2.0%/min) so residual charger
+  // IR rise cannot snap the reading upward on plug-in.
+  constexpr unsigned long kMsPerChargeTenth = 3000UL;
+  const unsigned long elapsedMs = nowMs - lastChargeStepMs;
+  const unsigned long maxStep = elapsedMs / kMsPerChargeTenth;
+  if (maxStep == 0) return cachedTenths;
+
+  const int gap = targetTenths - cachedTenths;
+  const int step = std::min<int>(gap, static_cast<int>(std::min<unsigned long>(maxStep, 1000UL)));
+  if (step == gap) {
+    lastChargeStepMs = nowMs;
+  } else {
+    lastChargeStepMs += static_cast<unsigned long>(step) * kMsPerChargeTenth;
+  }
+  return cachedTenths + step;
+}
+}  // namespace
 
 void HalPowerManager::begin() {
   if (BoardConfig::ACTIVE.batteryAdc >= 0) {
@@ -46,12 +112,16 @@ void HalPowerManager::begin() {
         rtcBatteryTenths <= 1000) {
       _batteryCachedPercent = rtcBatteryTenths;
       allowUpwardReconcileOnWake = rtcBatteryHadCharger;
+      adcWakeSamplePending = true;
     } else {
       rtcBatteryMagic = 0;
       rtcBatteryTenths = 0;
       allowUpwardReconcileOnWake = false;
+      adcWakeSamplePending = false;
     }
     rtcBatteryHadCharger = false;
+    adcLastCharging = false;
+    adcLastChargeStepMs = 0;
   }
   normalFreq = getCpuFrequencyMhz();
   modeMutex = xSemaphoreCreateMutex();
@@ -229,18 +299,15 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
       return static_cast<uint16_t>(_batteryCachedPercent / 10);
     }
     const int target = static_cast<int>(raw) * 10;
-    const bool allowUpward = charging || allowUpwardReconcileOnWake;
+    const bool wakeSample = adcWakeSamplePending;
+    const bool allowWakeUpward = allowUpwardReconcileOnWake;
+    adcWakeSamplePending = false;
     allowUpwardReconcileOnWake = false;
-    if (_batteryCachedPercent == 0) {
-      _batteryCachedPercent = target;
-    } else if (!allowUpward && target > _batteryCachedPercent && target - _batteryCachedPercent < 60) {
-      // Off-charger rest voltage rebounds slightly when idle; hold the cached
-      // level unless a substantial charge jump (>= 6%) occurred while asleep.
-    } else if (target >= _batteryCachedPercent + 60) {
-      _batteryCachedPercent = target;
-    } else {
-      _batteryCachedPercent = (_batteryCachedPercent * 9 + target) / 10;
-    }
+
+    _batteryCachedPercent =
+        updateAdcBatteryTenths(_batteryCachedPercent, target, charging, wakeSample, allowWakeUpward, adcLastCharging,
+                               now, adcLastChargeStepMs);
+    adcLastCharging = charging;
     rtcBatteryMagic = kRtcBatteryMagic;
     rtcBatteryTenths = static_cast<uint16_t>(std::clamp(_batteryCachedPercent, 0, 1000));
     return static_cast<uint16_t>(_batteryCachedPercent / 10);

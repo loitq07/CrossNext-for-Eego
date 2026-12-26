@@ -292,6 +292,10 @@ void Uc8279cA4Driver::displayGray(EpdBus& bus, const uint8_t* fb, const bool tur
   writeFrame(bus, CMD_DTM2, _grayMsb);
   // Both gray planes are fully written, replacing the unknown startup state.
   _firstRefreshPending = false;
+  // Latch KW normal polarity (DDX=01) and map border to 0x21 WW (no-drive in
+  // the overlay gray LUT) after hardwareReset().
+  const uint8_t interval = 0x97;
+  bus.cmdData(CMD_VCOM_DATA_INTERVAL, &interval, 1);
   loadGrayLut(bus);
   refresh(bus, turnOff);
   _redriveAfterGray = true;
