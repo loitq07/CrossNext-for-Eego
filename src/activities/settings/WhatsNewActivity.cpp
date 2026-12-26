@@ -37,20 +37,20 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Đọc mượt hơn, ít bóng mờ (beta)";
-    rowSubtitles_[0] = "Chữ khử răng cưa ổn định hơn, phản hồi nhanh hơn, làm sạch màn hình thường xuyên hơn";
+    rowLabels_[0] = "1. Đọc to TTS qua USB-C DAC & LE Audio";
+    rowSubtitles_[0] = "Hỗ trợ tai nghe USB-C (UAC) và Bluetooth LE Audio; chọn nguồn phát trong Apps -> TTS hoặc Tùy chọn đọc to";
 
-    rowLabels_[1] = "2. Thêm cỡ chữ 20, 22 và 24 pt";
-    rowSubtitles_[1] = "Dùng với font vector và font trên thẻ nhớ có sẵn các cỡ này";
+    rowLabels_[1] = "2. Khử răng cưa UC8279C mượt & ổn định hơn";
+    rowSubtitles_[1] = "Sửa bảng LUT xám, dựng 2 lớp xám PSRAM, làm sạch thường xuyên hơn & thêm cỡ chữ 20/22/24 pt";
 
-    rowLabels_[2] = "3. Highlight tự lưu kiểu Plato (v2.2.13)";
+    rowLabels_[2] = "3. Highlight tự lưu kiểu Plato";
     rowSubtitles_[2] = "Giữ ngón, kéo liền mạch rồi nhấc tay để lưu ngay; giữ 1 chữ vẫn mở Dịch / Định nghĩa";
 
-    rowLabels_[3] = "4. Đọc to sách EPUB & TTS qua LE Audio";
-    rowSubtitles_[3] = "Mở Thêm/Menu -> Đọc to hoặc Apps -> TTS (LE Audio) ghép đôi tai nghe LC3 48kHz";
+    rowLabels_[3] = "4. Ổn định đọc pin ADC & Truyền file web";
+    rowSubtitles_[3] = "Đọc đa mẫu ADC, bù áp khi sạc & giữ qua deep sleep; Truyền file web hiện lại ô chọn file/thư mục";
 
     rowLabels_[4] = "5. Cập nhật module sau nâng cấp";
-    rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng qua Wi-Fi";
+    rowSubtitles_[4] = "Vào Home hoặc App Store bấm Tải tất cả để đồng bộ ứng dụng & tiếng Việt qua Wi-Fi";
 
     rowLabels_[5] = "Đóng & tiếp tục sử dụng";
     rowSubtitles_[5] = "Chạm hoặc bấm Confirm để vào trang chủ";

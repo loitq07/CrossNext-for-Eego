@@ -1,5 +1,14 @@
 # CrossNext changes
 
+## EEGO Reader A4 v2.2.17 — 2026-12-27
+
+- Public release combining `v2.2.11`, `v2.2.13`, and `v2.2.15` beta features with USB-C Audio Host (UAC 1.0/2.0), UC8279C LUT/AA fixes, and ADC charge-voltage compensation on top of `v2.2.10`.
+- Port `EspIdfUsbHost` + `UsbHostUac` for wired USB-C DAC TTS output alongside Bluetooth LE Audio (`AudioOutput`, `TtsUsbOutput`, `EspeakTts`, `ReaderTts`) and wrap `espeak_free` to skip flash-mapped `.rodata` tables.
+- Fix UC8279C 4-level grayscale LUT (`Uc8279cA4Luts.h`) and dual-plane PSRAM AA staging, reduce ghosting (8 list / 6 Home / 10 reader pages), add 20/22/24 pt fonts, and wait 1.5 s idle before lowering CPU clock.
+- Include Plato-style auto-save highlights, ADC battery stabilization + charge compensation + deep-sleep persistence, and web File Transfer checkboxes.
+
+See [EEGO v2.2.17 release notes](docs/releases/CrossNext-Eego-v2.2.17.md).
+
 ## EEGO Reader A4 v2.2.15 (Beta) — 2026-12-25
 
 - Build both anti-aliasing gray planes in PSRAM when internal RAM is short, keeping page turns overlapped with the panel refresh.
