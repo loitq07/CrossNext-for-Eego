@@ -1,5 +1,13 @@
 # CrossNext changes
 
+## EEGO Reader A4 v2.2.18 (Beta) — 2026-12-31
+
+- Fix highlight edit handle dragging (`ClipSelectionActivity`, `SelectionGeometry`) and drop the **Done** button from the post-highlight popup (`EpubReaderActivity`; tapping outside dismisses it).
+- Restore left/right side-edge vertical drag for frontlight brightness and warmth on EEGO A4 (`EdgeLightGesture`, `MappedInputManager`, `main.cpp`, default Left=Brightness, Right=Warmth).
+- Show a 2-second `"Touch unlocked"` / `"Đã thoát chặn cảm ứng"` toast when exiting No Touch mode (`ActivityManager`, `main.cpp`, `SettingsActivity`, `FrontlightPanelActivity`).
+
+See [EEGO v2.2.18 release notes](docs/releases/CrossNext-Eego-v2.2.18.md).
+
 ## EEGO Reader A4 v2.2.17 — 2026-12-27
 
 - Public release combining `v2.2.11`, `v2.2.13`, and `v2.2.15` beta features with USB-C Audio Host (UAC 1.0/2.0), UC8279C LUT/AA fixes, and ADC charge-voltage compensation on top of `v2.2.10`.
