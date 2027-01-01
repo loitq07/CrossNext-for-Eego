@@ -432,11 +432,28 @@ void testQuickSettingsProfileAndPowerMenu() {
       CHECK(layNormal.bottom <= shape.second);
       CHECK(!layNormal.profile.empty());
       CHECK(layNormal.profile.bottom() <= layNormal.tiles.y);
+      CHECK(layNormal.brightness.height <= 52);
+      CHECK(layNormal.warmth.height <= 52);
       quickui::Work work;
       quickui::build(normal.screen, m, work);
       const auto* toggleHit = normal.findAction(quickui::ProfileToggle);
       CHECK(toggleHit != nullptr);
       if (toggleHit) CHECK(quickui::intersect(toggleHit->rect, layNormal.tiles).empty());
+      CHECK(normal.findAction(quickui::Brightness) != nullptr);
+      CHECK(normal.findAction(quickui::Warmth) != nullptr);
+      CHECK(normal.findAction(quickui::BrightnessStep, -10, true) != nullptr);
+      CHECK(normal.findAction(quickui::BrightnessStep, 10, true) != nullptr);
+      CHECK(normal.findAction(quickui::WarmthStep, -10, true) != nullptr);
+      CHECK(normal.findAction(quickui::WarmthStep, 10, true) != nullptr);
+      CHECK(normal.findTile(quickui::Shortcut::Light) != nullptr);
+      CHECK(normal.findTile(quickui::Shortcut::Warm) != nullptr);
+      for (size_t i = 0; i < normal.interactions.count(); ++i) {
+        const auto& r = normal.interactions.data()[i].rect;
+        CHECK(r.width >= 44 && r.height >= 40);
+        for (size_t j = i + 1; j < normal.interactions.count(); ++j) {
+          CHECK(quickui::intersect(r, normal.interactions.data()[j].rect).empty());
+        }
+      }
 
       quickui::Model renamed = m;
       std::snprintf(renamed.profileName, sizeof(renamed.profileName), "Alice");

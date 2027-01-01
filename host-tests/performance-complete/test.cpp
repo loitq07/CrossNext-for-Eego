@@ -318,7 +318,7 @@ int main() {
           const auto previous = state.model;
           fui::InputSnapshot tap;
           tap.touchX = band.right() - 26;
-          tap.touchY = band.y + (light ? 64 : 81);
+          tap.touchY = band.y + band.height / 2;
           tap.touchPressed = true;
           panel.route(tap);
           tap.touchPressed = false;
