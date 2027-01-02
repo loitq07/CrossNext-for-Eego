@@ -37,14 +37,14 @@ void WhatsNewActivity::onEnter() {
   headerTitle_ = titleBuf;
 
   if (viFallback) {
-    rowLabels_[0] = "1. Sửa highlight & bỏ nút Xong";
-    rowSubtitles_[0] = "Kéo tay nắm sửa highlight nhạy hơn; chạm ngoài popup sau khi bôi đen tương đương Xong";
+    rowLabels_[0] = "1. Thanh trượt tiến độ kiểu Kobo";
+    rowSubtitles_[0] = "Kéo nhảy nhanh tới trang/vị trí, có chấm gốc và nút Về trang/Về %; hỗ trợ EPUB & XTC";
 
-    rowLabels_[1] = "2. Kéo 2 cạnh chỉnh sáng & độ ấm (EEGO)";
-    rowSubtitles_[1] = "Kéo cạnh trái chỉnh độ sáng, cạnh phải chỉnh độ ấm; tùy chỉnh trong Cài đặt -> Điều khiển";
+    rowLabels_[1] = "2. Thanh trượt sáng/ấm 1 hàng";
+    rowSubtitles_[1] = "Gọn hơn trong Quick Settings với nút -/+ và thanh kéo trên cùng 1 hàng";
 
-    rowLabels_[2] = "3. Thông báo thoát chế độ không cảm ứng";
-    rowSubtitles_[2] = "Hiện thông báo nhỏ 'Đã thoát chặn cảm ứng' trong 2 giây khi bật lại cảm ứng";
+    rowLabels_[2] = "3. Sửa highlight & kéo cạnh chỉnh đèn (v2.2.18)";
+    rowSubtitles_[2] = "Kéo tay nắm highlight dễ hơn, chạm ngoài để đóng popup, kéo 2 cạnh chỉnh sáng/ấm";
 
     rowLabels_[3] = "4. TTS USB-C/LE Audio & chữ mượt (v2.2.17)";
     rowSubtitles_[3] = "Bao gồm đọc to USB-C/LE Audio, khử răng cưa UC8279C, cỡ chữ 24 pt & ổn định pin ADC";

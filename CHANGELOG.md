@@ -1,5 +1,12 @@
 # CrossNext changes
 
+## EEGO Reader A4 v2.2.19 (Beta) — 2027-01-02
+
+- Add a Kobo-style bottom progress slider and navigation toolbar in EPUB and XTC readers (`ReaderProgressToolbar`, `ReaderToolbarUi`, `EpubReaderActivity`, `XtcReaderActivity`) with live scrub preview, `|<` / `>|` chapter jumps, starting-position marker dot, and one-tap **Back to page / percent** return.
+- Make Quick Settings brightness and warmth sliders single-row icon + slider controls (`QuickSettingsScreen`).
+
+See [EEGO v2.2.19 release notes](docs/releases/CrossNext-Eego-v2.2.19.md).
+
 ## EEGO Reader A4 v2.2.18 (Beta) — 2026-12-31
 
 - Fix highlight edit handle dragging (`ClipSelectionActivity`, `SelectionGeometry`) and drop the **Done** button from the post-highlight popup (`EpubReaderActivity`; tapping outside dismisses it).
